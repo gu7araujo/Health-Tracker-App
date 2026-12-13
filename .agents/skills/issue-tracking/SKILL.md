@@ -68,28 +68,36 @@ A `your-call` issue replaces Proposed action with **Options**: each option with 
 
 A `your-call` issue waits for the user's choice in a comment; once the user picks, remove `your-call`, and add `cloud` if it now applies.
 
-Any other issue is worked by one session at a time, in the cloud or on the user's Mac, and the `in-progress` label is its lock:
+Any other issue is worked by one session at a time, in the cloud or on the user's Mac, and the `in-progress` label is its lock. The commands below use `gh api` (REST), which cloud sessions can reach where `gh issue` and `gh pr` cannot; without `gh`, use the GitHub MCP's matching tools.
 
-1. **Choose** an open issue with no `in-progress`, no `your-call` and no open PR that closes it (`gh pr list --state open --search "<n> in:body"`). A cloud session lists its candidates with `gh issue list --state open --label cloud --search "-label:in-progress -label:your-call"` (without `gh`, the GitHub MCP's issue listing with the same filters); a Mac session drops `--label cloud`. When the user names an issue that carries `in-progress`, tell them who holds the claim and work it only on their go-ahead, or once the claim is stale (below).
+1. **Choose** the oldest open issue with no `in-progress`, no `your-call` and no open PR that names it. A cloud session also needs `cloud`; a Mac session drops `labels=cloud`:
+
+   ```bash
+   gh api 'repos/{owner}/{repo}/issues?state=open&labels=cloud&sort=created&direction=asc&per_page=100' \
+     --jq '.[] | select(.pull_request | not) | select([.labels[].name] | index("in-progress") or index("your-call") | not) | "\(.number) \(.title)"'
+   gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | select(.body // "" | test("#<n>\\b")) | .number'
+   ```
+
+   When the user names an issue that carries `in-progress`, tell them who holds the claim and work it only on their go-ahead, or once the claim is stale (below).
 2. **Claim** it before the first commit:
 
    ```bash
-   gh issue edit <n> --add-label in-progress
-   gh issue comment <n> --body "Claimed: <cloud session | Mac session>, branch <type>/<name>"
+   gh api repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=in-progress'
+   gh api repos/{owner}/{repo}/issues/<n>/comments -f body="Claimed: <cloud session | Mac session>, branch <type>/<name>"
    ```
 
-   Then read the comments again (`gh issue view <n> --comments`). When another session's claim came first and was not released, delete your comment, leave the label, and choose again.
+   Then read the comments again (`gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | "\(.id) \(.created_at) \(.body)"'`). A `Released:` or `Taking over` comment ends every claim before it. When another session's claim that has not ended came before yours, delete yours (`gh api -X DELETE repos/{owner}/{repo}/issues/comments/<id>`), leave the label, and choose again.
 3. **Work** it on the branch the claim names (`git switch -c <type>/<name>`), following the root `AGENTS.md` Workflow and Quality Gates through the PR. The PR body's first line is `Closes #<n>`, so the merge closes the issue; a PR that does part of it says `Part of #<n>` instead. The label stays while the PR is open, and a closed issue may keep it.
-4. **Release** it when the work stops without closing the issue: the session ends before a PR, a blocker or a `your-call` question halts it, its PR closes unmerged, or a `Part of #<n>` PR merges.
+4. **Release** it when your session stops the work without closing the issue: it ends before a PR, a blocker or a `your-call` question halts it, or it closes its own PR unmerged.
 
    ```bash
-   gh issue edit <n> --remove-label in-progress
-   gh issue comment <n> --body "Released: <why>; <branch, PR or findings worth keeping>"
+   gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/in-progress
+   gh api repos/{owner}/{repo}/issues/<n>/comments -f body="Released: <why>; <branch, PR or findings worth keeping>"
    ```
 
-**Stale claims.** A claim is stale once a day has passed since its claim comment (with none, since its `labeled` event: `gh api repos/{owner}/{repo}/issues/<n>/events`), with no open PR for the issue and no push since to the branch it names (`gh api repos/{owner}/{repo}/branches/<branch> --jq .commit.commit.committer.date`). Take one over by commenting `Taking over the stale claim from <date>`, then claim it as step 2 says. A claim with an open PR stays until that PR closes.
+**Stale claims.** A claim is stale once a day has passed since its claim comment (with none, since its `labeled` event: `gh api repos/{owner}/{repo}/issues/<n>/events`), with no open PR for the issue and no push since to the branch it names (`gh api repos/{owner}/{repo}/branches/<branch> --jq .commit.commit.committer.date`). This also frees an issue whose PR the user closed, or whose `Part of #<n>` PR merged, after its session ended. Take one over by commenting `Taking over the stale claim from <date>`, then claim it as step 2 says. A claim with an open PR stays until that PR closes.
 
-**Done when:** the issue carries `in-progress` and your claim comment is the newest unreleased one, or you chose another issue.
+**Done when:** the issue carries `in-progress` and yours is the only claim that has not ended, or you chose another issue.
 
 ## 4. Close
 
