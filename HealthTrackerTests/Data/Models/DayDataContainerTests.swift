@@ -108,6 +108,45 @@ struct DayDataContainerTests {
         }
     }
 
+    // MARK: - decodesLosslessly
+
+    @Test func decodesLosslessly_trueForAFileThisVersionWrote() throws {
+        let container = DayDataContainer(days: [
+            TestDataBuilder.makeOptimalDay(date: TestDataBuilder.fixedDate),
+            TestDataBuilder.makePoorDay(date: TestDataBuilder.fixedDatePlusOne)
+        ])
+
+        #expect(try DayDataContainer.decodesLosslessly(JSONEncoder().encode(container)))
+    }
+
+    @Test(arguments: LossyEdit.allCases)
+    func decodesLosslessly_falseWhenASaveWouldChangeTheFile(edit: LossyEdit) throws {
+        let container = DayDataContainer(days: [TestDataBuilder.makePoorDay()])
+        var json = try #require(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(container)) as? [String: Any]
+        )
+        var days = try #require(json["days"] as? [[String: Any]])
+        var workouts = try #require(days[0]["workouts"] as? [[String: Any]])
+        try #require(!workouts.isEmpty)
+        switch edit {
+        case .newerVersionDayKey: days[0]["sleepHours"] = 7.5
+        case .newerVersionFileKey: json["version"] = 2
+        case .outOfRangeDuration: workouts[0]["duration"] = ["minutes": 500]
+        case .legacyDuration: workouts[0]["duration"] = 2
+        }
+        days[0]["workouts"] = workouts
+        json["days"] = days
+        let data = try JSONSerialization.data(withJSONObject: json)
+        try #require(try DayDataContainer.decodeSkippingBadDays(from: data).skippedDayCount == 0)
+
+        #expect(!DayDataContainer.decodesLosslessly(data))
+    }
+
+    @Test(arguments: ["{}", "[]", "not json", "{\"days\": [{}]}"])
+    func decodesLosslessly_falseWhenSomethingDoesNotDecode(json: String) {
+        #expect(!DayDataContainer.decodesLosslessly(Data(json.utf8)))
+    }
+
     @Test func codable_handlesEmptyDays() throws {
         let emptyDay = TestDataBuilder.makeEmptyDay()
         let original = DayDataContainer(days: [emptyDay])
@@ -121,4 +160,16 @@ struct DayDataContainerTests {
         #expect(decoded.days[0].water == nil)
         #expect(decoded.days[0].mood == nil)
     }
+}
+
+/// Edits that leave every day decodable, but that a save would drop or rewrite.
+enum LossyEdit: CaseIterable {
+    /// A day key a newer app version wrote.
+    case newerVersionDayKey
+    /// A top-level key a newer app version wrote.
+    case newerVersionFileKey
+    /// A workout duration `Workout.Duration` clamps to 300.
+    case outOfRangeDuration
+    /// The pre-`{"minutes": X}` integer duration the duration migration rewrites.
+    case legacyDuration
 }
