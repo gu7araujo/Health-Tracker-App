@@ -21,7 +21,7 @@ struct SaveDayDataUseCaseTests {
         let days = [day1, day2]
 
         let useCase = SaveDayDataUseCase(repository: mockRepository, logger: mockLogger)
-        useCase.execute(days: days)
+        _ = useCase.execute(days: days)
 
         #expect(mockRepository.saveCalledWithDays != nil)
         #expect(mockRepository.saveCalledWithDays?.count == 2)
@@ -29,12 +29,23 @@ struct SaveDayDataUseCaseTests {
         #expect(mockRepository.saveCalledWithDays?[1] == day2)
     }
 
+    @Test(arguments: [true, false])
+    func execute_saveDays_returnsWhetherTheRepositoryWrote(repositoryWrote: Bool) throws {
+        let mockRepository = MockHealthDataRepository()
+        mockRepository.saveResult = repositoryWrote
+        let useCase = SaveDayDataUseCase(repository: mockRepository, logger: MockLogger())
+
+        let wrote = try useCase.execute(days: [#require(TestDataBuilder.makeRecordedOptimalDay())])
+
+        #expect(wrote == repositoryWrote)
+    }
+
     @Test func execute_saveDays_withEmptyArray() {
         let mockRepository = MockHealthDataRepository()
         let mockLogger = MockLogger()
 
         let useCase = SaveDayDataUseCase(repository: mockRepository, logger: mockLogger)
-        useCase.execute(days: [])
+        _ = useCase.execute(days: [])
 
         #expect(mockRepository.saveCalledWithDays != nil)
         #expect(mockRepository.saveCalledWithDays?.isEmpty == true)
@@ -46,7 +57,7 @@ struct SaveDayDataUseCaseTests {
         let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
 
         let useCase = SaveDayDataUseCase(repository: mockRepository, logger: mockLogger)
-        useCase.execute(days: [day])
+        _ = useCase.execute(days: [day])
 
         #expect(mockRepository.saveCalledWithDays != nil)
         #expect(mockRepository.saveCalledWithDays?.count == 1)

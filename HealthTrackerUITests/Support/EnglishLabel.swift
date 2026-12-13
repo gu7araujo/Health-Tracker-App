@@ -15,6 +15,9 @@ enum EnglishLabel {
     static let workoutOption = "Workout"
     static let cancel = "Cancel"
 
+    /// Save failed alert
+    static let saveFailedTitle = "Change not saved"
+
     // Quantity picker options
     static let quantityVerySmall = "Very small"
     static let quantitySmall = "Small"

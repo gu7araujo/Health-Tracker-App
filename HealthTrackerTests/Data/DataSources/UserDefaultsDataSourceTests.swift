@@ -148,8 +148,7 @@ final class UserDefaultsDataSourceTests {
         let unencodableDay = try #require(
             TestDataBuilder.makeRecordedDayData(from: TestDataBuilder.makeDayData(water: .nan))
         )
-        dataSource.save([unencodableDay])
-
+        #expect(!dataSource.save([unencodableDay]))
         #expect(dataSource.load() == [savedDay])
     }
 

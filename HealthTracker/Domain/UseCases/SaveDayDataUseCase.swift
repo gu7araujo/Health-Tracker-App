@@ -20,10 +20,10 @@ final class SaveDayDataUseCase {
 
     /// Saves all day data entries, replacing existing data.
     /// - Parameter days: Array of `RecordedDayData` to persist (only non-empty days).
-    func execute(days: [RecordedDayData]) {
+    /// - Returns: Whether the days were written.
+    func execute(days: [RecordedDayData]) -> Bool {
         logger.debug("Saving \(days.count) days of data")
-        repository.save(days: days)
-        logger.info("Successfully saved \(days.count) days of data")
+        return repository.save(days: days)
     }
 
     /// Saves or updates a single day's data.

@@ -134,8 +134,9 @@ extension ICloudDriveDataSourceTests {
         let originalBytes = try write(file, keeping: TestDataBuilder.makeOptimalDay(), in: directory)
         _ = dataSource.load()
 
-        try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
+        let wrote = try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
 
+        #expect(!wrote)
         let dataFileURL = directory.appendingPathComponent("HealthTrackerData.json")
         #expect(try Data(contentsOf: dataFileURL) == originalBytes)
     }
@@ -152,8 +153,7 @@ extension ICloudDriveDataSourceTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: dataFileURL.path)
         try #require(days.isEmpty)
 
-        dataSource.save(days)
-
+        #expect(!dataSource.save(days))
         #expect(try Data(contentsOf: dataFileURL) == originalBytes)
     }
 

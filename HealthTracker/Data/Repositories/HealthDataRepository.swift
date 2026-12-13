@@ -20,7 +20,7 @@ final class HealthDataRepository: HealthDataRepositoryProtocol {
         dataSource.load()
     }
 
-    func save(days: [RecordedDayData]) {
+    func save(days: [RecordedDayData]) -> Bool {
         dataSource.save(days)
     }
 

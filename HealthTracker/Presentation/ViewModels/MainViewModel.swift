@@ -27,6 +27,9 @@ final class MainViewModel {
         }
     }
 
+    /// Set when the last change wasn't saved, so the screen can tell the user; the alert clears it.
+    var saveFailed = false
+
     // MARK: - Computed Properties
 
     /// Returns the day data for the currently selected date.
@@ -275,7 +278,12 @@ final class MainViewModel {
     private func persistChanges() {
         logger.debug("Persisting changes to storage")
         let recordedDays = days.compactMap(RecordedDayData.init)
-        saveUseCase.execute(days: recordedDays)
+        guard saveUseCase.execute(days: recordedDays) else {
+            // Show what is stored, so the user can try again, and keep today's reminders
+            saveFailed = true
+            loadData()
+            return
+        }
 
         // Cancel notifications after successful save (NOTIF-11, NOTIF-12)
         // Fire-and-forget: don't await, don't block save flow

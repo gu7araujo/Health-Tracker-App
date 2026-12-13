@@ -119,9 +119,10 @@ private final class FirstReadFailsDataSource: LocalDataSourceProtocol {
         return lastLoadFailed ? [] : stored
     }
 
-    func save(_ days: [RecordedDayData]) {
+    func save(_ days: [RecordedDayData]) -> Bool {
         if !lastLoadFailed {
             stored = days
         }
+        return !lastLoadFailed
     }
 }

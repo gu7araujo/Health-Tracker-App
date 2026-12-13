@@ -71,6 +71,9 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .healthDataDidChange)) { _ in
             viewModel.loadData()
         }
+        .alert(String(localized: "save_failed_title"), isPresented: $viewModel.saveFailed) {} message: {
+            Text(String(localized: "save_failed_message"))
+        }
         .sheet(item: $addingSection) { section in
             AddEditModal(viewModel: viewModel, section: section, mealId: nil, workoutId: nil)
                 .presentationDetents([.medium])

@@ -12,7 +12,9 @@ import Foundation
 /// Works with `RecordedDayData` to ensure only non-empty days are persisted.
 protocol LocalDataSourceProtocol {
     func load() -> [RecordedDayData]
-    func save(_ days: [RecordedDayData])
+    /// - Returns: Whether it wrote the days; `false` when it skipped or failed the write.
+    @discardableResult
+    func save(_ days: [RecordedDayData]) -> Bool
 }
 
 /// UserDefaults-based implementation of local data storage.
@@ -54,7 +56,9 @@ final class UserDefaultsDataSource: LocalDataSourceProtocol {
 
     /// Saves day data to UserDefaults.
     /// - Parameter days: Array of `RecordedDayData` to persist.
-    func save(_ days: [RecordedDayData]) {
+    /// - Returns: Whether it wrote the days.
+    @discardableResult
+    func save(_ days: [RecordedDayData]) -> Bool {
         logger.debug("Saving \(days.count) days to UserDefaults")
         let container = DayDataContainer(days: days.map(\.dayData))
 
@@ -62,8 +66,10 @@ final class UserDefaultsDataSource: LocalDataSourceProtocol {
             let data = try JSONEncoder().encode(container)
             userDefaults.set(data, forKey: storageKey)
             logger.info("Successfully saved \(days.count) days to UserDefaults")
+            return true
         } catch {
             logger.error("Failed to save to UserDefaults: \(error.localizedDescription)")
+            return false
         }
     }
 }

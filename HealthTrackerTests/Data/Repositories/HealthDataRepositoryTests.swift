@@ -48,12 +48,23 @@ struct HealthDataRepositoryTests {
         let days = [day1, day2]
 
         let repository = HealthDataRepository(dataSource: mockDataSource)
-        repository.save(days: days)
+        _ = repository.save(days: days)
 
         #expect(mockDataSource.saveCalledWith != nil)
         #expect(mockDataSource.saveCalledWith?.count == 2)
         #expect(mockDataSource.saveCalledWith?[0] == day1)
         #expect(mockDataSource.saveCalledWith?[1] == day2)
+    }
+
+    @Test(arguments: [true, false])
+    func save_returnsWhetherTheDataSourceWrote(dataSourceWrote: Bool) throws {
+        let mockDataSource = MockLocalDataSource()
+        mockDataSource.saveResult = dataSourceWrote
+        let repository = HealthDataRepository(dataSource: mockDataSource)
+
+        let wrote = try repository.save(days: [#require(TestDataBuilder.makeRecordedOptimalDay())])
+
+        #expect(wrote == dataSourceWrote)
     }
 
     // MARK: - Day Data For Date Tests

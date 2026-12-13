@@ -9,6 +9,10 @@
 "workout_option" = "Treino";
 "cancel_button" = "Cancelar";
 
+/* Save Failed Alert */
+"save_failed_title" = "Alteração não salva";
+"save_failed_message" = "Não foi possível salvar sua última alteração. Verifique se o iCloud Drive está ativado e se há espaço livre no iPhone, e tente de novo.";
+
 /* Section Headers */
 "meals_section" = "Refeições";
 "water_section" = "Água";

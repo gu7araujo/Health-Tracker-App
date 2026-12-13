@@ -56,8 +56,7 @@ struct ICloudDriveDataSourceTests {
             #require(TestDataBuilder.makeRecordedPoorDay(date: TestDataBuilder.fixedDatePlusOne))
         ]
 
-        dataSource.save(days)
-
+        #expect(dataSource.save(days))
         #expect(dataSource.load() == days)
     }
 
@@ -101,8 +100,9 @@ struct ICloudDriveDataSourceTests {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
         }
 
-        try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
+        let wrote = try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
 
+        #expect(!wrote)
         #expect(mockLogger.didLog(level: .error, containing: "Failed to save"))
         let dataFileURL = directory.appendingPathComponent("HealthTrackerData.json")
         #expect(!FileManager.default.fileExists(atPath: dataFileURL.path))
@@ -153,8 +153,9 @@ struct ICloudDriveDataSourceTests {
         let presenter = blockCoordination(of: directory)
         defer { NSFileCoordinator.removeFilePresenter(presenter) }
 
-        try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
+        let wrote = try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
 
+        #expect(!wrote)
         #expect(try Data(contentsOf: dataFileURL) == currentContents)
     }
 
