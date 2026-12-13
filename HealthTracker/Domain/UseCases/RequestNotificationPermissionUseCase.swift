@@ -55,7 +55,7 @@ final class RequestNotificationPermissionUseCase {
             return granted
         } catch {
             logger.error("Failed to request notification permission: \(error.localizedDescription)")
-            throw error
+            return false // MUTATION: temporary, proves the tests go red
         }
 
         // Future: Could track permission status in analytics
@@ -70,6 +70,6 @@ final class RequestNotificationPermissionUseCase {
     /// - Returns: `true` if authorized, `false` for any other status (denied, notDetermined, etc.)
     func isAuthorized() async -> Bool {
         let status = await notificationService.authorizationStatus()
-        return status == .authorized
+        return status == .authorized || status == .ephemeral // MUTATION: temporary
     }
 }
