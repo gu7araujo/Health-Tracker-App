@@ -59,7 +59,7 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
 
         // Check authorization (NOTIF-02)
         let status = await notificationService.authorizationStatus()
-        guard status == .authorized || status == .ephemeral else {
+        guard status == .authorized else {
             logger.warning("Not authorized to schedule notifications, skipping")
             return
         }
@@ -81,7 +81,7 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
             try await notificationService.scheduleNotification(
                 identifier: reminders.lunch,
                 title: title,
-                body: String(localized: "notification_evening"),
+                body: String(localized: "notification_lunch"),
                 dateComponents: lunchComponents,
                 repeats: false
             )
@@ -90,7 +90,7 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
             try await notificationService.scheduleNotification(
                 identifier: reminders.evening,
                 title: title,
-                body: String(localized: "notification_lunch"),
+                body: String(localized: "notification_evening"),
                 dateComponents: eveningComponents,
                 repeats: false
             )
