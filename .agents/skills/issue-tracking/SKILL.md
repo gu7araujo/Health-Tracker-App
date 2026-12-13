@@ -78,7 +78,7 @@ Any other issue is worked by one session at a time, in the cloud or on the user'
    gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | select(.body // "" | test("#<n>\\b")) | .number'
    ```
 
-   When the user names an issue that carries `in-progress`, tell them who holds the claim and work it only on their go-ahead, or once the claim is stale (below).
+   When the user names an issue that carries `in-progress`, tell them who holds the claim. On their go-ahead, end that claim with a `Released: the user handed it to <cloud session | Mac session>` comment, then claim it; without one, wait until the claim is stale (below).
 2. **Claim** it before the first commit:
 
    ```bash
