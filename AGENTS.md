@@ -57,7 +57,7 @@ End any turn that reports on long-running or delegated work with a short status:
 
 | Where | Build and test with |
 |---|---|
-| Main session | Xcode MCP `BuildProject`, `RunSomeTests`; in a worktree, `XcodeOpenWorkspace` first. `xcodebuild` only as the `cli-build`, `cli-test` fallback. MCP disconnected: ask the user to reconnect it (`parallel-agents` routing) |
+| Main session | Xcode MCP `BuildProject`, `RunSomeTests`; in a worktree, `XcodeOpenWorkspace` first. `xcodebuild` only as the `cli-build`, `cli-test` fallback, or to record `visual-proof` video. MCP disconnected: ask the user to reconnect it (`parallel-agents` routing) |
 | Subagent | `scripts/quality`, or the MCP per `parallel-agents` |
 | Cloud session (Linux, no Xcode) | CI: push, dispatch and read it yourself (`quality-gate` skill, `CLOUD.md`); hand the user only what CI can't run |
 
