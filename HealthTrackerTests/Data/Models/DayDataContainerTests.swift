@@ -110,10 +110,14 @@ struct DayDataContainerTests {
 
     // MARK: - decodesLosslessly
 
+    /// Days with nil and empty fields too, which this version must write back the same way it read them.
     @Test func decodesLosslessly_trueForAFileThisVersionWrote() throws {
         let container = DayDataContainer(days: [
-            TestDataBuilder.makeOptimalDay(date: TestDataBuilder.fixedDate),
-            TestDataBuilder.makePoorDay(date: TestDataBuilder.fixedDatePlusOne)
+            TestDataBuilder.makeOptimalDay(),
+            TestDataBuilder.makeModerateDay(),
+            TestDataBuilder.makePoorDay(),
+            TestDataBuilder.makeIncompleteDay(),
+            TestDataBuilder.makeEmptyDay(date: TestDataBuilder.fixedDatePlusOne)
         ])
 
         #expect(try DayDataContainer.decodesLosslessly(JSONEncoder().encode(container)))
@@ -131,7 +135,8 @@ struct DayDataContainerTests {
         switch edit {
         case .newerVersionDayKey: days[0]["sleepHours"] = 7.5
         case .newerVersionFileKey: json["version"] = 2
-        case .outOfRangeDuration: workouts[0]["duration"] = ["minutes": 500]
+        case .durationAboveRange: workouts[0]["duration"] = ["minutes": 500]
+        case .durationBelowRange: workouts[0]["duration"] = ["minutes": 0]
         case .legacyDuration: workouts[0]["duration"] = 2
         }
         days[0]["workouts"] = workouts
@@ -169,7 +174,9 @@ enum LossyEdit: CaseIterable {
     /// A top-level key a newer app version wrote.
     case newerVersionFileKey
     /// A workout duration `Workout.Duration` clamps to 300.
-    case outOfRangeDuration
+    case durationAboveRange
+    /// A workout duration `Workout.Duration` clamps to 1.
+    case durationBelowRange
     /// The pre-`{"minutes": X}` integer duration the duration migration rewrites.
     case legacyDuration
 }

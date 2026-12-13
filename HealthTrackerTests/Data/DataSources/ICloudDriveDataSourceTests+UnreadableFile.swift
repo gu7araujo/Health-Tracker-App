@@ -9,7 +9,8 @@ import Foundation
 @testable import HealthTracker
 import Testing
 
-/// The two ways a data file can load with data missing.
+/// Data files that a save would lose data from: the first two load with days missing, the rest load
+/// fully but hold data this version doesn't keep.
 enum LossyDataFile: CaseIterable {
     /// Not JSON at all, so nothing decodes.
     case invalidJSON
@@ -46,8 +47,8 @@ extension ICloudDriveDataSourceTests {
                 days[1]["sleepHours"] = 7.5
             case .outOfRangeDuration:
                 workouts[0]["duration"] = ["minutes": 500]
-            default:
-                // `Workout.Duration` cannot decode a non-integer
+            case .oneUndecodableDay, .invalidJSON:
+                // `Workout.Duration` cannot decode a non-integer; `.invalidJSON` never reaches here
                 workouts[0]["duration"] = 45.5
             }
             days[1]["workouts"] = workouts
