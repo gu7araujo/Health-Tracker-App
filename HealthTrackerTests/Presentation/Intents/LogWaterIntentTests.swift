@@ -56,7 +56,7 @@ struct LogWaterIntentTests {
         }
 
         #expect(error.total == 5.0)
-        let message = String(format: NSLocalizedString("intent_log_water_nothing_added %@", comment: ""), "5")
+        let message = String(format: expectLocalized("intent_log_water_nothing_added %@"), "5")
         #expect(String(localized: error.localizedStringResource) == message)
         #expect(mockRepository.saveCalledWithDays == nil)
     }
@@ -161,18 +161,18 @@ struct LogWaterIntentTests {
 
     @Test func dialog_readsInTheAppsLanguageInAnyHost() {
         let total = 1.25.formatted(.number.precision(.fractionLength(0 ... 2)))
-        let expected = String(localized: "intent_log_water_dialog \(total)")
+        let expected = String(format: expectLocalized("intent_log_water_dialog %@"), total)
 
         #expect(LogWaterIntent.dialog(total: 1.25).readByForeignHost == expected)
     }
 
     @Test func nothingAddedError_readsInTheAppsLanguageInAnyHost() {
-        let expected = String(localized: "intent_log_water_nothing_added \("5")")
+        let expected = String(format: expectLocalized("intent_log_water_nothing_added %@"), "5")
 
         #expect(LogWaterIntent.NothingAddedError(total: 5).localizedStringResource.readByForeignHost == expected)
     }
 
     @Test func amountPrompt_readsInTheAppsLanguageInAnyHost() {
-        #expect(LogWaterIntent.amountPrompt.readByForeignHost == String(localized: "intent_param_water_amount_prompt"))
+        #expect(LogWaterIntent.amountPrompt.readByForeignHost == expectLocalized("intent_param_water_amount_prompt"))
     }
 }

@@ -29,6 +29,9 @@ struct LocalizedStringResourceIntentsTests {
     @Test func resolvedInApp_keepsPercentSignsVerbatim() {
         let resource: LocalizedStringResource = "intent_add_meal_dialog \("Rice 100%")"
 
-        #expect(resource.resolvedInApp.readByForeignHost == String(localized: resource))
+        #expect(
+            resource.resolvedInApp.readByForeignHost
+                == String(format: expectLocalized("intent_add_meal_dialog %@"), "Rice 100%")
+        )
     }
 }
