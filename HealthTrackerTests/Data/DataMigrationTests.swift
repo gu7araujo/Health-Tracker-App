@@ -16,7 +16,7 @@ import Testing
 struct DataMigrationTests {
     // MARK: - Helpers
 
-    private func makeMigration(
+    func makeMigration(
         legacy: MockLocalDataSource? = nil,
         cloud: MockLocalDataSource? = nil,
         flags: MockMigrationFlagStore? = nil,
@@ -72,6 +72,7 @@ struct DataMigrationTests {
         let legacy = MockLocalDataSource()
         legacy.loadResult = days
         let cloud = MockLocalDataSource()
+        cloud.saveUpdatesLoadResult = true
         let flags = MockMigrationFlagStore()
         let logger = MockLogger()
 
@@ -350,6 +351,7 @@ extension DataMigrationTests {
         let legacy = MockLocalDataSource()
         legacy.loadResult = days
         let cloud = MockLocalDataSource()
+        cloud.saveUpdatesLoadResult = true
         let flags = MockMigrationFlagStore()
 
         makeMigration(legacy: legacy, cloud: cloud, flags: flags, backUp: { false }).run()
