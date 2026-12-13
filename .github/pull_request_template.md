@@ -6,6 +6,10 @@ Closes #
 
 <!-- What changed and why. -->
 
+## Visual proof
+
+<!-- For a change a screen shows: the `visual-proof` skill's captures, in en and pt-BR. Delete the section otherwise. -->
+
 ## Merge risk
 
 <!-- The `file-pr` skill's section 4 assessment: the overall level, then each category's verdict and its gaps. -->
@@ -16,7 +20,6 @@ Closes #
 
 - Red → green test (name and failing assertion line):
 - Scenario (en and pt-BR):
-- Previews:
 - Review passes and their findings:
 - Skills that ran:
 - Commands:

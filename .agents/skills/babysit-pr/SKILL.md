@@ -44,7 +44,7 @@ Format every comment posted on the user's behalf as:
 [actual reply]
 ```
 
-For a UI fix, a screenshot from the `device-interaction` skill in the PR body shows the result.
+After a fix that changes what a screen shows, replace the PR's captures (`visual-proof` skill).
 
 **Done when:** every item from step 1 is fixed and pushed, or answered and resolved.
 
