@@ -36,10 +36,6 @@ struct ScheduleNotificationsUseCaseTests {
 
         // Verify repeats disabled for per-day cancellation (NOTIF-10)
         #expect(mockService.scheduleNotificationRepeats.allSatisfy { $0 == false })
-
-        // Verify localized messages present (NOTIF-07, NOTIF-08)
-        #expect(mockService.scheduleNotificationBodies.contains(NSLocalizedString("notification_lunch", comment: "")))
-        #expect(mockService.scheduleNotificationBodies.contains(NSLocalizedString("notification_evening", comment: "")))
     }
 
     @Test func execute_cancelsExistingNotificationsBeforeScheduling() async throws {
@@ -65,55 +61,44 @@ struct ScheduleNotificationsUseCaseTests {
         #expect(mockService.cancelAllNotificationsRanOnMainThread == false)
     }
 
-    @Test func execute_skipsSchedulingWhenNotAuthorized() async throws {
+    /// Every status short of full authorization schedules nothing and leaves existing reminders alone (NOTIF-03).
+    @Test(arguments: [
+        NotificationAuthorizationStatus.notDetermined, .denied, .provisional, .ephemeral
+    ])
+    func execute_skipsSchedulingWhenNotAuthorized(status: NotificationAuthorizationStatus) async throws {
         let mockService = MockNotificationService()
-        let mockLogger = MockLogger()
-        mockService.authorizationStatusResult = .denied
+        mockService.authorizationStatusResult = status
 
-        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: mockLogger)
+        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: MockLogger())
         try await useCase.execute(now: TestDataBuilder.fixedNoon)
 
-        // Verify no scheduling occurred (graceful degradation per NOTIF-03)
         #expect(mockService.scheduleNotificationCalled == false)
-        // Verify no crash - test completes successfully
-    }
-
-    // MARK: - DateComponents Tests
-
-    @Test func execute_schedulesWithDateComponents() async throws {
-        let mockService = MockNotificationService()
-        let mockLogger = MockLogger()
-        mockService.authorizationStatusResult = .authorized
-
-        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: mockLogger)
-        try await useCase.execute(now: TestDataBuilder.fixedNoon)
-
-        // Verify DateComponents used (NOTIF-09)
-        #expect(mockService.scheduleNotificationDateComponents.count == 60)
-
-        // Verify all components have hour and minute set (calendar-based timing)
-        for component in mockService.scheduleNotificationDateComponents {
-            #expect(component.hour != nil)
-            #expect(component.minute != nil)
-        }
+        #expect(mockService.cancelAllNotificationsCalled == false)
     }
 
     // MARK: - Message Content Tests
 
-    @Test func execute_usesPortugueseBRMessages() async throws {
+    /// Each lunch reminder carries the lunch text and each evening reminder the evening text (NOTIF-07, NOTIF-08).
+    @Test func execute_pairsEachReminderWithItsOwnBody() async throws {
+        let lunchBody = NSLocalizedString("notification_lunch", comment: "")
+        let eveningBody = NSLocalizedString("notification_evening", comment: "")
+        try #require(lunchBody != "notification_lunch", "missing localization for notification_lunch")
+        try #require(eveningBody != "notification_evening", "missing localization for notification_evening")
+        try #require(lunchBody != eveningBody)
         let mockService = MockNotificationService()
-        let mockLogger = MockLogger()
         mockService.authorizationStatusResult = .authorized
 
-        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: mockLogger)
+        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: MockLogger())
         try await useCase.execute(now: TestDataBuilder.fixedNoon)
 
-        // Verify exact localized messages (NOTIF-07, NOTIF-08)
-        #expect(mockService.scheduleNotificationBodies.contains(NSLocalizedString("notification_lunch", comment: "")))
-        #expect(mockService.scheduleNotificationBodies.contains(NSLocalizedString("notification_evening", comment: "")))
-
-        // Verify 60 messages scheduled (30 days × 2 notification types)
-        #expect(mockService.scheduleNotificationBodies.count == 60)
+        let identifiers = mockService.scheduleNotificationIdentifiers
+        let bodies = mockService.scheduleNotificationBodies
+        try #require(identifiers.count == 60)
+        try #require(bodies.count == 60)
+        for (identifier, body) in zip(identifiers, bodies) {
+            let expected = identifier.hasPrefix("lunch-reminder-") ? lunchBody : eveningBody
+            #expect(body == expected, "\(identifier)")
+        }
     }
 
     @Test func execute_usesAppNameAsTitle() async throws {
@@ -146,45 +131,7 @@ struct ScheduleNotificationsUseCaseTests {
         #expect(mockService.scheduleNotificationTitles.allSatisfy { $0 == String(localized: "app_title") })
     }
 
-    // MARK: - Edge Cases
-
-    @Test func execute_handlesNotDeterminedStatus() async throws {
-        let mockService = MockNotificationService()
-        let mockLogger = MockLogger()
-        mockService.authorizationStatusResult = .notDetermined
-
-        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: mockLogger)
-        try await useCase.execute(now: TestDataBuilder.fixedNoon)
-
-        // Verify graceful degradation - no scheduling when not determined
-        #expect(mockService.scheduleNotificationCalled == false)
-    }
-
-    @Test func execute_handlesProvisionalStatus() async throws {
-        let mockService = MockNotificationService()
-        let mockLogger = MockLogger()
-        mockService.authorizationStatusResult = .provisional
-
-        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: mockLogger)
-        try await useCase.execute(now: TestDataBuilder.fixedNoon)
-
-        // Verify graceful degradation - no scheduling when provisional
-        #expect(mockService.scheduleNotificationCalled == false)
-    }
-
     // MARK: - Date-Specific Scheduling Tests
-
-    @Test func execute_schedulesThirtyDaysOfNotifications() async throws {
-        let mockService = MockNotificationService()
-        let mockLogger = MockLogger()
-        mockService.authorizationStatusResult = .authorized
-        let useCase = ScheduleNotificationsUseCase(notificationService: mockService, logger: mockLogger)
-
-        try await useCase.execute(now: TestDataBuilder.fixedNoon)
-
-        // Verify 60 notifications scheduled (30 days × 2 notification types) (NOTIF-05, NOTIF-06)
-        #expect(mockService.scheduleNotificationIdentifiers.count == 60)
-    }
 
     @Test func execute_startsTheWindowAtNow() async throws {
         let mockService = MockNotificationService()
