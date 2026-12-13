@@ -15,6 +15,10 @@ enum LossyDataFile: CaseIterable {
     case invalidJSON
     /// One day decodes and one doesn't.
     case oneUndecodableDay
+    /// Every day decodes, but one has a key a newer app version wrote, which this version drops (#259).
+    case newerVersionKey
+    /// Every day decodes, but one workout's duration is outside 1–300, which `Workout.Duration` clamps (#259).
+    case outOfRangeDuration
 }
 
 extension ICloudDriveDataSourceTests {
@@ -25,8 +29,8 @@ extension ICloudDriveDataSourceTests {
         switch file {
         case .invalidJSON:
             data = Data("{ this is not valid json !!!".utf8)
-        case .oneUndecodableDay:
-            // A poor day whose workout has `"duration": 45.5`, which `Workout.Duration` cannot decode
+        case .oneUndecodableDay, .newerVersionKey, .outOfRangeDuration:
+            // A second day, a poor one, carries what this version can't fully read
             let container = DayDataContainer(days: [
                 validDay, TestDataBuilder.makePoorDay(date: TestDataBuilder.fixedDatePlusOne)
             ])
@@ -37,7 +41,15 @@ extension ICloudDriveDataSourceTests {
             try #require(days.count == 2)
             var workouts = try #require(days[1]["workouts"] as? [[String: Any]])
             try #require(!workouts.isEmpty)
-            workouts[0]["duration"] = 45.5
+            switch file {
+            case .newerVersionKey:
+                days[1]["sleepHours"] = 7.5
+            case .outOfRangeDuration:
+                workouts[0]["duration"] = ["minutes": 500]
+            default:
+                // `Workout.Duration` cannot decode a non-integer
+                workouts[0]["duration"] = 45.5
+            }
             days[1]["workouts"] = workouts
             json["days"] = days
             data = try JSONSerialization.data(withJSONObject: json)
