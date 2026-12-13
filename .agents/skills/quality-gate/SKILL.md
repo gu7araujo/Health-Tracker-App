@@ -53,7 +53,7 @@ Every gate turns green through code or tests:
     tmp=$(mktemp) && jq --arg p "file://$PWD/" 'map(.violation.location.file |= ltrimstr($p))' .swiftlint-baseline.json > "$tmp" && mv "$tmp" .swiftlint-baseline.json
     ```
 - **Fitness**: `scripts/fitness/run` prints each violation as `<check>: <file>[:<line>]: <message>`:
-  - `localization-parity`, `missing key "k"` / `missing file`: add that key (or `.strings` file) to the named locale, translated.
+  - `localization-parity`, `missing key "k"` / `missing file`: add that key (or `.strings` file) to the named locale, translated. `"k" placeholders "…" differ from en.lproj "…"`: give the named locale's value the same format arguments as `en` (each listed as `%<argument number>$<type>`; order in the text may differ).
   - `test-mirror`, `no HealthTrackerTests/**/<Name>Tests.swift`: write that test file for the Domain/Data type. `... is not a unique name`: put the test at the mirrored path the message names. `stale exception`: delete that line from `scripts/fitness/test-mirror-exceptions.txt`.
   - `notification-center-isolation`, `"<declaration>" is not nonisolated in a file that calls UNUserNotificationCenter`: declare that type or extension `nonisolated` (`HealthTracker/Data/AGENTS.md`, Notifications).
   - `accessibility-ids`, `"<id>" not declared in HealthTracker/Presentation/AccessibilityID.swift`: make the UI tests' `AccessibilityID` match the app's (rename or remove the stale ID, or add the identifier to the app).

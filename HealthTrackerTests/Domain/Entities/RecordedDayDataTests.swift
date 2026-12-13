@@ -11,6 +11,22 @@ import Testing
 
 @MainActor
 struct RecordedDayDataTests {
+    /// The four categories a day can record; any one of them alone makes the day worth storing.
+    enum Category: CaseIterable {
+        case meals, workouts, water, mood
+    }
+
+    private static func day(recording category: Category) -> DayData {
+        var dayData = DayData(date: TestDataBuilder.fixedDate)
+        switch category {
+        case .meals: dayData.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
+        case .workouts: dayData.addWorkout(Workout(description: "Run", duration: Workout.Duration(minutes: 30)))
+        case .water: dayData.water = 1.5
+        case .mood: dayData.mood = .good
+        }
+        return dayData
+    }
+
     // MARK: - Failable Initializer Tests
 
     @Test func initialization_returnsNil_whenCompletelyEmpty() {
@@ -20,122 +36,66 @@ struct RecordedDayDataTests {
         #expect(recordedDayData == nil)
     }
 
-    @Test func initialization_succeeds_withOnlyMeals() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
+    @Test("A single recorded category is enough to parse the day", arguments: Category.allCases)
+    func initialization_succeeds_withOnlyOneCategory(category: Category) throws {
+        let dayData = Self.day(recording: category)
 
-        let recordedDayData = RecordedDayData(dayData)
+        let recordedDayData = try #require(RecordedDayData(dayData))
 
-        #expect(recordedDayData != nil)
-        #expect(recordedDayData?.dayData.meals.count == 1)
+        #expect(recordedDayData.dayData == dayData)
     }
 
-    @Test func initialization_succeeds_withOnlyWorkouts() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.addWorkout(Workout(description: "Run", duration: Workout.Duration(minutes: 30)))
-
-        let recordedDayData = RecordedDayData(dayData)
-
-        #expect(recordedDayData != nil)
-        #expect(recordedDayData?.dayData.workouts.count == 1)
-    }
-
-    @Test func initialization_succeeds_withOnlyWater() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.water = 1.5
-
-        let recordedDayData = RecordedDayData(dayData)
-
-        #expect(recordedDayData != nil)
-        #expect(recordedDayData?.dayData.water == 1.5)
-    }
-
-    @Test func initialization_succeeds_withOnlyMood() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.mood = .good
-
-        let recordedDayData = RecordedDayData(dayData)
-
-        #expect(recordedDayData != nil)
-        #expect(recordedDayData?.dayData.mood == .good)
-    }
-
-    @Test func initialization_succeeds_withMealsAndWater() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
-        dayData.water = 1.0
-
-        let recordedDayData = RecordedDayData(dayData)
-
-        #expect(recordedDayData != nil)
-        #expect(recordedDayData?.dayData.meals.count == 1)
-        #expect(recordedDayData?.dayData.water == 1.0)
-    }
-
-    @Test func initialization_succeeds_withAllCategories() {
-        let dayData = TestDataBuilder.makeOptimalDay()
-        let recordedDayData = RecordedDayData(dayData)
-
-        #expect(recordedDayData != nil)
-        #expect(recordedDayData?.dayData.meals.count == 2)
-        #expect(recordedDayData?.dayData.workouts.count == 1)
-        #expect(recordedDayData?.dayData.water == 2.0)
-        #expect(recordedDayData?.dayData.mood == .good)
-    }
-
-    @Test func initialization_preservesAllDayDataProperties() {
+    @Test func initialization_preservesAllDayDataProperties() throws {
         let original = TestDataBuilder.makeOptimalDay()
-        let recorded = RecordedDayData(original)
 
-        #expect(recorded?.dayData == original)
-        #expect(recorded?.dayData.date == original.date)
-        #expect(recorded?.dayData.meals == original.meals)
-        #expect(recorded?.dayData.workouts == original.workouts)
-        #expect(recorded?.dayData.water == original.water)
-        #expect(recorded?.dayData.mood == original.mood)
+        let recorded = try #require(RecordedDayData(original))
+
+        #expect(recorded.dayData == original)
     }
 
     // MARK: - Identifiable Tests
 
-    @Test func identifiable_idEqualsDate() {
+    @Test func identifiable_idEqualsDate() throws {
         let date = TestDataBuilder.fixedDate
         var dayData = DayData(date: date)
         dayData.water = 1.5
 
-        let recordedDayData = RecordedDayData(dayData)
+        let recordedDayData = try #require(RecordedDayData(dayData))
 
-        #expect(recordedDayData?.id == date)
+        #expect(recordedDayData.id == date)
     }
 
     // MARK: - Equatable Tests
 
-    @Test func equatable_sameValues_areEqual() {
+    // Each side is unwrapped first: two nils compare equal, so an init that returned nil would pass.
+
+    @Test func equatable_sameValues_areEqual() throws {
         let dayData = TestDataBuilder.makeOptimalDay()
-        let recorded1 = RecordedDayData(dayData)
-        let recorded2 = RecordedDayData(dayData)
+        let recorded1 = try #require(RecordedDayData(dayData))
+        let recorded2 = try #require(RecordedDayData(dayData))
 
         #expect(recorded1 == recorded2)
     }
 
-    @Test func equatable_differentDates_areNotEqual() {
+    @Test func equatable_differentDates_areNotEqual() throws {
         let dayData1 = TestDataBuilder.makeOptimalDay(date: TestDataBuilder.fixedDate)
         let dayData2 = TestDataBuilder.makeOptimalDay(date: TestDataBuilder.fixedDatePlusOne)
 
-        let recorded1 = RecordedDayData(dayData1)
-        let recorded2 = RecordedDayData(dayData2)
+        let recorded1 = try #require(RecordedDayData(dayData1))
+        let recorded2 = try #require(RecordedDayData(dayData2))
 
         #expect(recorded1 != recorded2)
     }
 
-    @Test func equatable_differentMeals_areNotEqual() {
+    @Test func equatable_differentMeals_areNotEqual() throws {
         var dayData1 = DayData(date: TestDataBuilder.fixedDate)
         dayData1.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
 
         var dayData2 = DayData(date: TestDataBuilder.fixedDate)
         dayData2.addMeal(Meal(description: "Lunch", quantity: .medium, satisfaction: .eighty))
 
-        let recorded1 = RecordedDayData(dayData1)
-        let recorded2 = RecordedDayData(dayData2)
+        let recorded1 = try #require(RecordedDayData(dayData1))
+        let recorded2 = try #require(RecordedDayData(dayData2))
 
         #expect(recorded1 != recorded2)
     }
