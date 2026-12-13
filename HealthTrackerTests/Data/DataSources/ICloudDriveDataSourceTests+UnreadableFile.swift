@@ -205,6 +205,23 @@ extension ICloudDriveDataSourceTests {
 
         #expect(dataSource.load() == [day, laterDay])
     }
+
+    /// A day logged now has a fractional-second date and a water total like 1.8 L that has no exact
+    /// binary form; the file the save writes must count as lossless, or every later save keeps a copy.
+    @Test func save_overFileItWroteWithFractionalValues_keepsNoCopy() throws {
+        let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let dataSource = ICloudDriveDataSource(logger: MockLogger(), directoryOverride: directory)
+        let day = try #require(RecordedDayData(TestDataBuilder.makeDayData(
+            date: TestDataBuilder.fixedDate.addingTimeInterval(0.123_456_789), water: 1.8
+        )))
+        dataSource.save([day])
+        _ = dataSource.load()
+
+        dataSource.save([day])
+
+        #expect(try unreadableCopies(in: directory).isEmpty)
+    }
 }
 
 /// File manager whose `createFile` always fails, so no unreadable copy can be written.
