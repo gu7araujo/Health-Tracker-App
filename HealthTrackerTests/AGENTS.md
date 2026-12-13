@@ -28,7 +28,7 @@ Deterministic and isolated — every test is fast, repeatable, and free of real 
 </rule_3>
 
 <rule_4>
-**ASSERT ON KEYS, NOT TRANSLATIONS** — compare localized output against the localization key, so tests hold under any locale. Build the expected text with `expectLocalized(_:)` (`TestHelpers/`): a missing key makes a bare `NSLocalizedString` or `String(localized:)` and production both return the bare key, so the test passes; the helper fails it.
+**ASSERT ON KEYS, NOT TRANSLATIONS** — compare localized output against the localization key, so tests hold under any locale. Build the expected text with `expectLocalized(_:)` (`TestHelpers/`): a missing key makes a bare `NSLocalizedString` or `String(localized:)` and production both return the bare key, so the test passes; the helper fails it. Older tests guard inline with `try #require(expected != key, "missing localization for \(key)")`, which also holds.
 
 ```swift
 // ✅ locale-independent, and fails on a missing key
