@@ -36,7 +36,7 @@ The core loop is **red → green**: write a failing test, then make it pass. Fol
 1. **Red**: the failing test's name and its failing assertion line, quoted.
 2. **Gate**: the table from the last `scripts/quality` run, after the last edit.
 3. **Scenario**: for user-facing behaviour, the scenario checked in `en` and `pt-BR` (an AppIntentsTesting or UI test, or `device-interaction`).
-4. **Previews**: for an edited View, the `RenderPreview` snapshots `HealthTracker/Presentation/AGENTS.md` asks for.
+4. **Visual proof**: for any change a screen shows, captures attached to the PR: `visual-proof` skill.
 5. **Review**: each pass the `reviewing` skill's tier calls for (or why one was unavailable), with its findings and what became of each.
 
 Aim for near-total coverage: every public function, file and edge case earns a test. Follow an agreed plan.
@@ -57,7 +57,7 @@ End any turn that reports on long-running or delegated work with a short status:
 
 | Where | Build and test with |
 |---|---|
-| Main session | Xcode MCP `BuildProject`, `RunSomeTests`; in a worktree, `XcodeOpenWorkspace` first. `xcodebuild` only as the `cli-build`, `cli-test` fallback. MCP disconnected: ask the user to reconnect it (`parallel-agents` routing) |
+| Main session | Xcode MCP `BuildProject`, `RunSomeTests`; in a worktree, `XcodeOpenWorkspace` first. `xcodebuild` only as the `cli-build`, `cli-test` fallback, or to record `visual-proof` video. MCP disconnected: ask the user to reconnect it (`parallel-agents` routing) |
 | Subagent | `scripts/quality`, or the MCP per `parallel-agents` |
 | Cloud session (Linux, no Xcode) | CI: push, dispatch and read it yourself (`quality-gate` skill, `CLOUD.md`); hand the user only what CI can't run |
 

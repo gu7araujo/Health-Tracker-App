@@ -40,6 +40,8 @@ GOOD
 
 Every number in the description or a commit message (a count, a score, a before and after) comes from a command you ran: name that command beside it, or label the number an estimate.
 
+A change a screen shows gets its captures in **Visual proof**: `visual-proof` skill.
+
 Delete the template's comments and any line that does not apply.
 
 **Done when:** **Merge risk** holds the section 4 assessment, **Quality gate** holds the table from the last `scripts/quality` run, **How verified** carries the Definition of done evidence that applies, every number in the body names its command or is labeled an estimate, and a reviewer who never saw the conversation knows from the first two sentences what was wrong and what changed.
@@ -72,7 +74,7 @@ Categories, verdicts, and what the low-risk verdict means:
     - **Dependencies:** a new package or a pinned-tool bump.
   - Call out anything that widens access, weakens validation or logs a user's health data.
 - **Verification (poor ⚠️ / decent 👀 / good ✅):** the behaviour is proven by the root `AGENTS.md` Definition of done evidence.
-  - A change a user sees or hears needs end-to-end proof: the scenario in `en` and `pt-BR` (UI test, AppIntentsTesting or `device-interaction` screenshots), and preview snapshots for an edited View, before and after where possible. A change that could slow a screen needs an `xctrace` before and after. Missing proof is ⚠️; a cloud session that could not run the simulator says so here.
+  - A change a user sees or hears needs end-to-end proof: the scenario in `en` and `pt-BR` (UI test, AppIntentsTesting or `device-interaction`), and for a change a screen shows, the **Visual proof** section. A change that could slow a screen needs an `xctrace` before and after. Missing proof is ⚠️; a cloud session that could not run the simulator says so here.
   - A saved-data change needs a test that loads a file in the old shape.
   - Edge cases are tested or named as untested. When only a description covers one, read the code and link it.
 - **Rollback cost (high ⚠️ / medium 👀 / low ✅):** a revert undoes the change. Reverting code is a two-way door. One-way doors: a migration that rewrites users' files or sets its `UserDefaults` flag, anything that deletes or overwrites saved days, a removed or renamed intent, `AppEnum` value or phrase, and anything that reaches users' iCloud copies on other devices.
