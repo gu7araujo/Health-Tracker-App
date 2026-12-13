@@ -17,16 +17,23 @@ struct RequestNotifPermissionUseCaseTests { // "Notif": type_name caps type name
 
     // MARK: - Execute (Permission Request) Tests
 
+    @Test func execute_requestsAlertSoundAndBadge() async throws {
+        let mockService = MockNotificationService()
+
+        let useCase = RequestNotificationPermissionUseCase(notificationService: mockService, logger: MockLogger())
+        _ = try await useCase.execute()
+
+        #expect(mockService.requestAuthorizationOptionsUsed == [.alert, .sound, .badge])
+    }
+
     @Test(arguments: [true, false])
-    func execute_requestsAlertSoundAndBadgeAndReturnsTheAnswer(granted: Bool) async throws {
+    func execute_returnsTheServicesAnswer(granted: Bool) async throws {
         let mockService = MockNotificationService()
         mockService.requestAuthorizationResult = granted
 
         let useCase = RequestNotificationPermissionUseCase(notificationService: mockService, logger: MockLogger())
-        let result = try await useCase.execute()
 
-        #expect(mockService.requestAuthorizationOptionsUsed == [.alert, .sound, .badge])
-        #expect(result == granted)
+        #expect(try await useCase.execute() == granted)
     }
 
     /// `NotificationPermissionManager` logs a thrown error apart from a denial, so the use case must not
