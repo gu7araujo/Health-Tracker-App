@@ -2,7 +2,7 @@
 //  ICloudDriveDataSourceTests+UnreadableFile.swift
 //  HealthTrackerTests
 //
-//  Tests that a data file that doesn't fully load is never saved over without a copy (#211).
+//  Tests that a data file a save would lose data from is never saved over without a copy (#211, #259).
 //
 
 import Foundation
@@ -47,9 +47,11 @@ extension ICloudDriveDataSourceTests {
                 days[1]["sleepHours"] = 7.5
             case .outOfRangeDuration:
                 workouts[0]["duration"] = ["minutes": 500]
-            case .oneUndecodableDay, .invalidJSON:
-                // `Workout.Duration` cannot decode a non-integer; `.invalidJSON` never reaches here
+            case .oneUndecodableDay:
+                // `Workout.Duration` cannot decode a non-integer
                 workouts[0]["duration"] = 45.5
+            case .invalidJSON:
+                Issue.record("`.invalidJSON` has no days to edit")
             }
             days[1]["workouts"] = workouts
             json["days"] = days
@@ -216,11 +218,12 @@ extension ICloudDriveDataSourceTests {
             date: TestDataBuilder.fixedDate.addingTimeInterval(0.123_456_789), water: 1.8
         )))
         dataSource.save([day])
-        _ = dataSource.load()
+        try #require(dataSource.load() == [day])
 
         dataSource.save([day])
 
         #expect(try unreadableCopies(in: directory).isEmpty)
+        #expect(dataSource.load() == [day])
     }
 }
 

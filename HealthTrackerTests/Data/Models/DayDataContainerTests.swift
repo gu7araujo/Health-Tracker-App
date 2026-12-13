@@ -111,13 +111,15 @@ struct DayDataContainerTests {
     // MARK: - decodesLosslessly
 
     /// Days with nil and empty fields too, which this version must write back the same way it read them.
+    /// An empty day also round-trips; `load()` drops it by design, as it holds no data.
     @Test func decodesLosslessly_trueForAFileThisVersionWrote() throws {
+        let oneDay: TimeInterval = 86400
         let container = DayDataContainer(days: [
             TestDataBuilder.makeOptimalDay(),
-            TestDataBuilder.makeModerateDay(),
-            TestDataBuilder.makePoorDay(),
-            TestDataBuilder.makeIncompleteDay(),
-            TestDataBuilder.makeEmptyDay(date: TestDataBuilder.fixedDatePlusOne)
+            TestDataBuilder.makeModerateDay(date: TestDataBuilder.fixedDate.addingTimeInterval(oneDay)),
+            TestDataBuilder.makePoorDay(date: TestDataBuilder.fixedDate.addingTimeInterval(2 * oneDay)),
+            TestDataBuilder.makeIncompleteDay(date: TestDataBuilder.fixedDate.addingTimeInterval(3 * oneDay)),
+            TestDataBuilder.makeEmptyDay(date: TestDataBuilder.fixedDate.addingTimeInterval(4 * oneDay))
         ])
 
         #expect(try DayDataContainer.decodesLosslessly(JSONEncoder().encode(container)))
@@ -130,15 +132,21 @@ struct DayDataContainerTests {
             JSONSerialization.jsonObject(with: JSONEncoder().encode(container)) as? [String: Any]
         )
         var days = try #require(json["days"] as? [[String: Any]])
+        var meals = try #require(days[0]["meals"] as? [[String: Any]])
         var workouts = try #require(days[0]["workouts"] as? [[String: Any]])
-        try #require(!workouts.isEmpty)
+        try #require(!meals.isEmpty && !workouts.isEmpty)
         switch edit {
         case .newerVersionDayKey: days[0]["sleepHours"] = 7.5
         case .newerVersionFileKey: json["version"] = 2
         case .durationAboveRange: workouts[0]["duration"] = ["minutes": 500]
         case .durationBelowRange: workouts[0]["duration"] = ["minutes": 0]
         case .legacyDuration: workouts[0]["duration"] = 2
+        case .legacyMealDescription:
+            meals[0]["items"] = nil
+            meals[0]["description"] = "Toast"
+        case .legacyWorkoutWithoutIntensity: workouts[0]["intensity"] = nil
         }
+        days[0]["meals"] = meals
         days[0]["workouts"] = workouts
         json["days"] = days
         let data = try JSONSerialization.data(withJSONObject: json)
@@ -179,4 +187,8 @@ enum LossyEdit: CaseIterable {
     case durationBelowRange
     /// The pre-`{"minutes": X}` integer duration the duration migration rewrites.
     case legacyDuration
+    /// The single meal `description` the meal items migration rewrites as `items`.
+    case legacyMealDescription
+    /// A workout from before `intensity`, which the intensity migration adds.
+    case legacyWorkoutWithoutIntensity
 }
