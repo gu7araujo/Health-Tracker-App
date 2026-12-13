@@ -124,14 +124,17 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     /// Creates intermediate directories if needed. Logs errors in DEBUG.
     /// Writes nothing when the last load could not read the file, or when a file that doesn't
     /// fully decode can't be copied first.
-    func save(_ days: [RecordedDayData]) {
+    /// - Returns: Whether it wrote the file.
+    @discardableResult
+    func save(_ days: [RecordedDayData]) -> Bool {
         logger.debug("Saving \(days.count) days to iCloud Drive")
         guard !lastLoadCouldNotRead else {
             logger.error("Skipped save: the last load could not read the data file")
-            return
+            return false
         }
         let url = fileURL
         var coordinatorError: NSError?
+        var wrote = false
 
         // The read access makes iCloud download an evicted file, so it can be checked before it's replaced
         fileCoordinator.coordinate(
@@ -152,6 +155,7 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
                 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
                 let data = try encoder.encode(container)
                 try data.write(to: coordinatedURL, options: .atomic)
+                wrote = true
                 logger.info("Successfully saved \(days.count) days to iCloud")
             } catch {
                 logger.error("Failed to save to iCloud: \(error.localizedDescription)")
@@ -161,6 +165,7 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
         if let coordinatorError {
             logger.error("File coordination error on write: \(coordinatorError.localizedDescription)")
         }
+        return wrote
     }
 
     /// Copies the current data file to a rolling backup (`HealthTrackerData.backup.json`)

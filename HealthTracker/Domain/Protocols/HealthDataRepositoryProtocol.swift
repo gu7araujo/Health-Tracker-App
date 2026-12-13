@@ -18,7 +18,8 @@ protocol HealthDataRepositoryProtocol {
 
     /// Saves the provided day data entries, replacing any existing data.
     /// - Parameter days: Array of `RecordedDayData` to persist.
-    func save(days: [RecordedDayData])
+    /// - Returns: Whether the days were written; `false` when the write was skipped or failed.
+    func save(days: [RecordedDayData]) -> Bool
 
     /// Retrieves recorded day data for a specific date.
     /// - Parameter date: The date to look up.

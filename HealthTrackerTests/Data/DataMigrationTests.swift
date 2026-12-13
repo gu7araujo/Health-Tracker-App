@@ -72,7 +72,6 @@ struct DataMigrationTests {
         let legacy = MockLocalDataSource()
         legacy.loadResult = days
         let cloud = MockLocalDataSource()
-        cloud.saveUpdatesLoadResult = true
         let flags = MockMigrationFlagStore()
         let logger = MockLogger()
 
@@ -82,6 +81,22 @@ struct DataMigrationTests {
         #expect(flags.clearLegacyStoreCalled)
         #expect(flags.isDone(DataMigration.iCloudMigrationKey))
         #expect(logger.didLog(level: .info, containing: "Successfully migrated 1 day(s) to iCloud Drive"))
+    }
+
+    // MARK: - File migrations
+
+    @Test("When the re-save doesn't write, every file migration stays pending")
+    func fileMigrations_stayPendingWhenSaveDoesNotWrite() throws {
+        let cloud = MockLocalDataSource()
+        cloud.loadResult = try recordedDays()
+        cloud.saveResult = false
+        let flags = MockMigrationFlagStore(done: [DataMigration.iCloudMigrationKey])
+
+        makeMigration(cloud: cloud, flags: flags).run()
+
+        #expect(!flags.isDone(DataMigration.durationMigrationKey))
+        #expect(!flags.isDone(DataMigration.mealItemsMigrationKey))
+        #expect(!flags.isDone(DataMigration.workoutIntensityMigrationKey))
     }
 
     // MARK: - migrateWorkoutDurations
@@ -351,7 +366,6 @@ extension DataMigrationTests {
         let legacy = MockLocalDataSource()
         legacy.loadResult = days
         let cloud = MockLocalDataSource()
-        cloud.saveUpdatesLoadResult = true
         let flags = MockMigrationFlagStore()
 
         makeMigration(legacy: legacy, cloud: cloud, flags: flags, backUp: { false }).run()

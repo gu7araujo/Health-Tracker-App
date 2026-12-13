@@ -42,7 +42,8 @@ final class UpdateDayDataUseCase {
         if let recorded = RecordedDayData(after) {
             days.insert(recorded, at: index ?? days.endIndex)
         }
-        repository.save(days: days)
+        // A save that doesn't write isn't reported to the intents yet (#270)
+        _ = repository.save(days: days)
         logger.info("Updated day data for date: \(date)")
         return (before, after)
     }

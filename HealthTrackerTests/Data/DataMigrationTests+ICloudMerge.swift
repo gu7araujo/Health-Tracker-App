@@ -29,7 +29,6 @@ extension DataMigrationTests {
         legacy.loadResult = [clashingLegacyDay, legacyOnlyDay]
         let cloud = MockLocalDataSource()
         cloud.loadResult = [cloudDay]
-        cloud.saveUpdatesLoadResult = true
         let flags = MockMigrationFlagStore()
 
         makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
@@ -54,12 +53,12 @@ extension DataMigrationTests {
         #expect(flags.isDone(DataMigration.iCloudMigrationKey))
     }
 
-    @Test("When the save leaves iCloud without the legacy days, the legacy store is kept for a retry")
+    @Test("When the iCloud save doesn't write, the legacy store is kept for a retry")
     func migrateToICloudDrive_keepsLegacyStore_whenSaveWritesNothing() throws {
         let legacy = MockLocalDataSource()
         legacy.loadResult = try [#require(TestDataBuilder.makeRecordedPoorDay(date: dayStart))]
-        // saveUpdatesLoadResult stays false: the next load still finds no days, as after a skipped save
         let cloud = MockLocalDataSource()
+        cloud.saveResult = false
         let flags = MockMigrationFlagStore()
 
         makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()

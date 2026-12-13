@@ -15,6 +15,8 @@ final class MockHealthDataRepository: HealthDataRepositoryProtocol {
 
     var loadAllDaysResult: [RecordedDayData] = []
     var dayDataForDateResult: [Date: RecordedDayData] = [:]
+    /// What `save(days:)` returns: `false` stands for a write that was skipped or failed.
+    var saveResult = true
 
     // MARK: - Call Tracking
 
@@ -37,8 +39,9 @@ final class MockHealthDataRepository: HealthDataRepositoryProtocol {
         return loadAllDaysResult + dayDataForDateResult.values.sorted { $0.dayData.date < $1.dayData.date }
     }
 
-    func save(days: [RecordedDayData]) {
+    func save(days: [RecordedDayData]) -> Bool {
         saveCalledWithDays = days
+        return saveResult
     }
 
     func dayData(for date: Date) -> RecordedDayData? {

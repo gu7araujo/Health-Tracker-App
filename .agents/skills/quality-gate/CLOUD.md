@@ -11,6 +11,6 @@ Before briefing review passes (`reviewing` skill), run `git fetch origin main &&
 
 The third-party plugins `.claude/settings.json` enables come from the environment's setup script, a copy of `scripts/cloud-setup`; `swift-lsp` needs Xcode and stays off. When `claude plugin list` lacks one of the others, tell the user instead of working without its skill.
 
-Ask the user to run a command on their Mac only for what CI cannot do: a device, the Simulator UI, an Xcode MCP tool such as `RenderPreview`.
+Ask the user to run a command on their Mac only for what CI cannot do: a device, the Simulator UI, an Xcode MCP tool such as `RenderPreview`, or the captures `visual-proof` asks for.
 
 **Done when:** the dispatched run on the branch's last commit is green, and the gate table that ends its `Quality gate` step's log is pasted, with the run link, into the final report and PR.

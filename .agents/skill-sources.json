@@ -183,6 +183,13 @@
       "base": null,
       "edits": "model-invoked, scoped to prose people read, including every reply the user reads in a main session; examples swapped for this repo's"
     },
+    "visual-proof": {
+      "origin": "repo",
+      "source": null,
+      "upstream": null,
+      "base": null,
+      "edits": null
+    },
     "wait-what": {
       "origin": "skills-cli",
       "source": "mattpocock/skills, skills/productivity/wait-what/SKILL.md",
