@@ -108,7 +108,9 @@ final class MainViewModel {
             return
         }
         logger.debug("Updating water intake to \(value)L")
+        let previous = days[index].water
         days[index].setWater(liters: value)
+        guard days[index].water != previous else { return }
         persistChanges()
         logger.info("Water intake updated successfully")
     }
