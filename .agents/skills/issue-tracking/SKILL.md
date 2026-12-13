@@ -1,6 +1,6 @@
 ---
 name: issue-tracking
-description: File, pick up and close HealthTracker's GitHub Issues, the repo's task tracker. Use when a task won't fit this session or is out of scope for it, when filing a retro row, a your-call decision or a flaky test, when triaging open issues, or when picking up or closing an issue.
+description: File, pick up and close HealthTracker's GitHub Issues, the repo's task tracker. Use when a task won't fit this session or is out of scope for it, when filing a retro row, a your-call decision or a flaky test, when triaging open issues, or when picking up, dropping or closing an issue.
 ---
 
 # Issue tracking
@@ -20,7 +20,7 @@ Work that this session's PR finishes goes in that PR's body, not in an issue. A 
 
 ## Labels
 
-Each issue takes every area label it touches (`ci`, `intents`, `product`; GitHub's `documentation` for docs-only work), plus each of `retro`, `flaky-test`, `your-call` and `cloud` that applies. GitHub's defaults (`bug`, `enhancement`, `documentation`, `dependencies`, `github_actions`, `duplicate`, `wontfix`) keep their meanings.
+Each issue takes every area label it touches (`ci`, `intents`, `product`; GitHub's `documentation` for docs-only work), plus each of `retro`, `flaky-test`, `your-call` and `cloud` that applies. `in-progress` is never filed: only a claim adds it (section 3). GitHub's defaults (`bug`, `enhancement`, `documentation`, `dependencies`, `github_actions`, `duplicate`, `wontfix`) keep their meanings.
 
 | Label | Means |
 |---|---|
@@ -31,6 +31,7 @@ Each issue takes every area label it touches (`ci`, `intents`, `product`; GitHub
 | `product` | User-visible app behaviour |
 | `your-call` | Blocked on the user's decision; the agent proposes, the user picks |
 | `cloud` | A Linux cloud session can finish it, with CI as its only Mac |
+| `in-progress` | A session is working on it, named in its claim comment; other sessions skip it |
 
 `cloud` goes on an issue whose fix and whose definition of done (root `AGENTS.md`) need only Linux and a few CI runs (`quality-gate` skill, `CLOUD.md`): scripts, docs, workflows, and Domain or Data code or unit tests with no user-facing scenario to check. It stays off while a `your-call` decision is open, and when an item needs the user's Mac: `RenderPreview` for an edited View, `device-interaction`, another Xcode MCP tool, a new or changed UI test or `Support/` helper (its 20-run pass count, `HealthTrackerUITests/AGENTS.md`), or a diagnosis that iterates on a simulator, such as a flaky UI test or a timing tweak, where each slow CI round trip is one iteration. Unsure means off.
 
@@ -65,7 +66,30 @@ A `your-call` issue replaces Proposed action with **Options**: each option with 
 
 ## 3. Pick up
 
-A `your-call` issue waits for the user's choice in a comment; once the user picks, remove `your-call`, and add `cloud` if it now applies. For any other issue: branch (`git switch -c <type>/<name>`), then follow the root `AGENTS.md` Workflow and Quality Gates through the PR. The PR body's first line is `Closes #<n>`, so the merge closes the issue; a PR that does part of it says `Part of #<n>` instead. A cloud session picks its issue from `gh issue list --label cloud --state open` (without `gh`, the GitHub MCP's issue listing with the same filter).
+A `your-call` issue waits for the user's choice in a comment; once the user picks, remove `your-call`, and add `cloud` if it now applies.
+
+Any other issue is worked by one session at a time, in the cloud or on the user's Mac, and the `in-progress` label is its lock:
+
+1. **Choose** an open issue with no `in-progress`, no `your-call` and no open PR that closes it (`gh pr list --state open --search "<n> in:body"`). A cloud session lists its candidates with `gh issue list --state open --label cloud --search "-label:in-progress -label:your-call"` (without `gh`, the GitHub MCP's issue listing with the same filters); a Mac session drops `--label cloud`. When the user names an issue that carries `in-progress`, tell them who holds the claim and work it only on their go-ahead, or once the claim is stale (below).
+2. **Claim** it before the first commit:
+
+   ```bash
+   gh issue edit <n> --add-label in-progress
+   gh issue comment <n> --body "Claimed: <cloud session | Mac session>, branch <type>/<name>"
+   ```
+
+   Then read the comments again (`gh issue view <n> --comments`). When another session's claim came first and was not released, delete your comment, leave the label, and choose again.
+3. **Work** it on the branch the claim names (`git switch -c <type>/<name>`), following the root `AGENTS.md` Workflow and Quality Gates through the PR. The PR body's first line is `Closes #<n>`, so the merge closes the issue; a PR that does part of it says `Part of #<n>` instead. The label stays while the PR is open, and a closed issue may keep it.
+4. **Release** it when the work stops without closing the issue: the session ends before a PR, a blocker or a `your-call` question halts it, its PR closes unmerged, or a `Part of #<n>` PR merges.
+
+   ```bash
+   gh issue edit <n> --remove-label in-progress
+   gh issue comment <n> --body "Released: <why>; <branch, PR or findings worth keeping>"
+   ```
+
+**Stale claims.** A claim is stale once a day has passed since its claim comment (with none, since its `labeled` event: `gh api repos/{owner}/{repo}/issues/<n>/events`), with no open PR for the issue and no push since to the branch it names (`gh api repos/{owner}/{repo}/branches/<branch> --jq .commit.commit.committer.date`). Take one over by commenting `Taking over the stale claim from <date>`, then claim it as step 2 says. A claim with an open PR stays until that PR closes.
+
+**Done when:** the issue carries `in-progress` and your claim comment is the newest unreleased one, or you chose another issue.
 
 ## 4. Close
 
