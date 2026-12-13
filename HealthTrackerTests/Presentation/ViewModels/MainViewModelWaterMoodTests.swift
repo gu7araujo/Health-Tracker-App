@@ -69,14 +69,26 @@ struct MainViewModelWaterMoodTests {
 
     /// The slider emits values that store the same total (a repeat, or one that rounds to it).
     @Test(arguments: [1.8, 1.7999999999999998])
-    func updateWater_unchangedTotal_skipsSave(repeatValue: Double) {
+    func updateWater_unchangedTotal_skipsSave(repeatValue: Double) throws {
         let (viewModel, mockRepository) = createViewModel()
         mockRepository.loadAllDaysResult = []
         viewModel.loadData()
         viewModel.selectedDate = TestDataBuilder.fixedDate
         viewModel.updateWater(1.8)
+        try #require(mockRepository.saveCalledWithDays?.first?.dayData.water == 1.8)
         mockRepository.saveCalledWithDays = nil
         viewModel.updateWater(repeatValue)
+        #expect(mockRepository.saveCalledWithDays == nil)
+    }
+
+    @Test func updateWater_zeroOnDayWithoutWater_skipsSave() throws {
+        let (viewModel, mockRepository) = createViewModel()
+        mockRepository.loadAllDaysResult = []
+        viewModel.loadData()
+        viewModel.selectedDate = TestDataBuilder.fixedDate
+        let day = try #require(viewModel.currentDayData)
+        try #require(day.water == nil)
+        viewModel.updateWater(0)
         #expect(mockRepository.saveCalledWithDays == nil)
     }
 
