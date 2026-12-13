@@ -247,7 +247,7 @@ Some rules span several files, which SwiftLint can't see. Small bash scripts in 
 
 | Check | Fails when | Enforces |
 |---|---|---|
-| `localization-parity.sh` | A `.strings` file, or a key in one, exists in `en.lproj` but not `pt-BR.lproj`, or the reverse | `Presentation/AGENTS.md` localization |
+| `localization-parity.sh` | A `.strings` file, or a key in one, exists in `en.lproj` but not `pt-BR.lproj`, or the reverse; or a key's `pt-BR` value takes different format arguments (`%d`, `%@`, `%1$ld`...) than its `en` value | `Presentation/AGENTS.md` localization |
 | `test-mirror.sh` | A Domain/Data `.swift` file has no `HealthTrackerTests/**/<Name>Tests.swift`. Protocol-only files don't count. A name shared with another app file needs its test at the mirrored path, `HealthTrackerTests/<dirs>/<Name>Tests.swift` | `HealthTrackerTests/AGENTS.md` (mirrors the production tree) |
 | `accessibility-ids.sh` | An ID in `HealthTrackerUITests/Support/AccessibilityID.swift` isn't declared in `HealthTracker/Presentation/AccessibilityID.swift` | `HealthTrackerUITests/AGENTS.md` rule_2 |
 | `notification-center-isolation.sh` | A file under `HealthTracker/` calls `UNUserNotificationCenter` and declares a type or extension that isn't `nonisolated` (actors pass) | `Data/AGENTS.md` Notifications |
