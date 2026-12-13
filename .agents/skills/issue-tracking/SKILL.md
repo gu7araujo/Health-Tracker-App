@@ -86,7 +86,7 @@ Any other issue is worked by one session at a time, in the cloud or on the user'
    gh api repos/{owner}/{repo}/issues/<n>/comments -f body="Claimed: <cloud session | Mac session>, branch <type>/<name>"
    ```
 
-   Then read the comments again (`gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | "\(.id) \(.created_at) \(.body)"'`). A `Released:` or `Taking over` comment ends every claim before it. When another session's claim that has not ended came before yours, delete yours (`gh api -X DELETE repos/{owner}/{repo}/issues/comments/<id>`), leave the label, and choose again.
+   Then read the comments again (`gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | "\(.id) \(.created_at) \(.body)"'`). A `Released:` comment ends every claim before it; a `Taking over the stale claim from <date>` comment ends only the claim made on that date. When another session's claim that has not ended came before yours, delete yours (`gh api -X DELETE repos/{owner}/{repo}/issues/comments/<id>`), leave the label, and choose again.
 3. **Work** it on the branch the claim names (`git switch -c <type>/<name>`), following the root `AGENTS.md` Workflow and Quality Gates through the PR. The PR body's first line is `Closes #<n>`, so the merge closes the issue; a PR that does part of it says `Part of #<n>` instead. The label stays while the PR is open, and a closed issue may keep it.
 4. **Release** it when your session stops the work without closing the issue: it ends before a PR, a blocker or a `your-call` question halts it, or it closes its own PR unmerged.
 
