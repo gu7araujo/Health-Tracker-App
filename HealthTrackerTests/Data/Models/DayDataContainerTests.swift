@@ -135,6 +135,7 @@ struct DayDataContainerTests {
         var meals = try #require(days[0]["meals"] as? [[String: Any]])
         var workouts = try #require(days[0]["workouts"] as? [[String: Any]])
         try #require(!meals.isEmpty && !workouts.isEmpty)
+        try #require(DayDataContainer.decodesLosslessly(JSONSerialization.data(withJSONObject: json)))
         switch edit {
         case .newerVersionDayKey: days[0]["sleepHours"] = 7.5
         case .newerVersionFileKey: json["version"] = 2

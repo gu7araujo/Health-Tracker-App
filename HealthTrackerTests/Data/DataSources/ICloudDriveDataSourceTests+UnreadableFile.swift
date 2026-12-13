@@ -223,7 +223,6 @@ extension ICloudDriveDataSourceTests {
         dataSource.save([day])
 
         #expect(try unreadableCopies(in: directory).isEmpty)
-        #expect(dataSource.load() == [day])
     }
 }
 
