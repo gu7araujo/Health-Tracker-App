@@ -61,7 +61,7 @@ struct ScheduleNotificationsUseCaseTests {
         #expect(mockService.cancelAllNotificationsRanOnMainThread == false)
     }
 
-    /// Every status short of full authorization schedules nothing and leaves existing reminders alone (NOTIF-03).
+    /// Each status other than `.authorized` schedules nothing and leaves existing reminders alone (NOTIF-03).
     @Test(arguments: [
         NotificationAuthorizationStatus.notDetermined, .denied, .provisional, .ephemeral
     ])
@@ -96,8 +96,13 @@ struct ScheduleNotificationsUseCaseTests {
         try #require(identifiers.count == 60)
         try #require(bodies.count == 60)
         for (identifier, body) in zip(identifiers, bodies) {
-            let expected = identifier.hasPrefix("lunch-reminder-") ? lunchBody : eveningBody
-            #expect(body == expected, "\(identifier)")
+            if identifier.hasPrefix("lunch-reminder-") {
+                #expect(body == lunchBody, "\(identifier)")
+            } else if identifier.hasPrefix("evening-reminder-") {
+                #expect(body == eveningBody, "\(identifier)")
+            } else {
+                Issue.record("unexpected reminder identifier \(identifier)")
+            }
         }
     }
 
