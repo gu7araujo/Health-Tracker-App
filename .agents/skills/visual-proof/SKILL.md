@@ -23,7 +23,7 @@ Add a **before** still, captured the same way on `origin/main`, when the change 
 
 Show made-up data only: the repo is public and an attachment stays up. Capture on a simulator, in the isolated `-uiTesting` store or one seeded with `mock-sim-data`. `<out>` below is the absolute path of a folder you make outside the repo for the captures: write it out in each command, since a shell variable is gone by the next Bash call.
 
-**Locale:** the launch arguments set it: `-uiTesting -AppleLanguages "(pt-BR)" -AppleLocale pt_BR`, or `(en)` and `en_GB`. Pass them as `commandLineArguments` in `device-interaction`, or after the bundle id in `xcrun simctl launch`. A UI test launches in English, so for a video in both locales its test relaunches `app` with those arguments for the second part.
+**Locale:** the launch arguments set it: `-AppleLanguages "(pt-BR)" -AppleLocale pt_BR`, or `(en)` and `en_GB`. Add `-uiTesting` for the isolated store, which starts empty; leave it out for a seeded one. Pass them as `commandLineArguments` in `device-interaction`, or after the bundle id in `xcrun simctl launch`. A UI test launches in English, so for a video in both locales its test relaunches `app` with those arguments for the second part.
 
 **Preview snapshot:** copy the image `RenderPreview` returns to `<out>`.
 
