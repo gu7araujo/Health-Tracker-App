@@ -10,6 +10,10 @@ Closes #
 
 <!-- What changed and why. -->
 
+## Scenarios
+
+<!-- For a new feature: the Gherkin scenarios it was built from, the same ones the agent briefs carried, each with the test that covers it (docs/decisions/0002-gherkin-in-briefs-and-prs.md). Delete the section otherwise. -->
+
 ## Visual proof
 
 <!-- For a change a screen shows: the `visual-proof` skill's captures, in en and pt-BR. Delete the section otherwise. -->
