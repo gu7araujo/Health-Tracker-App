@@ -103,7 +103,7 @@ final class MainViewModel {
 
     // MARK: - Water Management
 
-    /// Updates water intake for the current day.
+    /// Updates water intake for the current day, saving only when the stored total changes.
     /// - Parameter value: The new water intake value in liters.
     func updateWater(_ value: Double) {
         guard let index = currentDayIndex else {
@@ -111,7 +111,9 @@ final class MainViewModel {
             return
         }
         logger.debug("Updating water intake to \(value)L")
+        let previous = days[index].water
         days[index].setWater(liters: value)
+        guard days[index].water != previous else { return }
         persistChanges()
         logger.info("Water intake updated successfully")
     }
