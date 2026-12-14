@@ -2,7 +2,8 @@
 //  DataMigrationTests+ICloudMerge.swift
 //  HealthTrackerTests
 //
-//  migrateToICloudDrive() against an iCloud file another device already wrote (#254).
+//  migrateToICloudDrive() against an iCloud file another device already wrote (#254),
+//  and against a legacy store holding a day that fails to decode (#255).
 //
 
 import Foundation
@@ -66,5 +67,37 @@ extension DataMigrationTests {
         #expect(cloud.saveCalledWith != nil)
         #expect(!flags.clearLegacyStoreCalled)
         #expect(!flags.isDone(DataMigration.iCloudMigrationKey))
+    }
+
+    @Test("A legacy day that fails to decode doesn't lose the good ones, and the legacy store is kept")
+    func migrateToICloudDrive_migratesGoodDays_andKeepsLegacyStore_whenADayFailsToDecode() throws {
+        let goodDay = try #require(TestDataBuilder.makeRecordedOptimalDay(date: dayStart))
+        let legacy = MockLocalDataSource()
+        legacy.loadResult = [goodDay]
+        legacy.skippedDayCountResult = 1
+        let cloud = MockLocalDataSource()
+        let flags = MockMigrationFlagStore()
+
+        makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
+
+        #expect(cloud.saveCalledWith == [goodDay])
+        #expect(!flags.clearLegacyStoreCalled)
+        #expect(flags.isDone(DataMigration.iCloudMigrationKey))
+    }
+
+    @Test("The legacy store is kept for its undecodable days even when iCloud already holds every good one")
+    func migrateToICloudDrive_keepsLegacyStore_whenADayFailsToDecode_andEveryGoodDayClashes() throws {
+        let legacy = MockLocalDataSource()
+        legacy.loadResult = try [#require(TestDataBuilder.makeRecordedPoorDay(date: dayStart.addingTimeInterval(3600)))]
+        legacy.skippedDayCountResult = 1
+        let cloud = MockLocalDataSource()
+        cloud.loadResult = try [#require(TestDataBuilder.makeRecordedOptimalDay(date: dayStart))]
+        let flags = MockMigrationFlagStore()
+
+        makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
+
+        #expect(cloud.saveCalledWith == nil)
+        #expect(!flags.clearLegacyStoreCalled)
+        #expect(flags.isDone(DataMigration.iCloudMigrationKey))
     }
 }

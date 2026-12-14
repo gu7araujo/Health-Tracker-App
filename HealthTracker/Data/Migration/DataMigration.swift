@@ -42,14 +42,14 @@ struct DataMigration {
     static let mealItemsMigrationKey = "mealItemsMigrationCompleted"
     static let workoutIntensityMigrationKey = "workoutIntensityMigrationCompleted"
 
-    private let legacySource: LocalDataSourceProtocol
+    private let legacySource: LegacyDataSource
     private let cloudSource: LocalDataSourceProtocol
     private let flags: MigrationFlagStore
     private let backUp: @MainActor () -> Bool
     private let logger: LoggerProtocol
 
     init(
-        legacySource: LocalDataSourceProtocol = UserDefaultsDataSource(),
+        legacySource: LegacyDataSource = UserDefaultsDataSource(),
         cloudSource: LocalDataSourceProtocol = ICloudDriveDataSource(),
         flags: MigrationFlagStore = UserDefaults.standard,
         backUp: @escaping @MainActor () -> Bool = ICloudDriveDataSource().backUpDataFile,
@@ -97,12 +97,13 @@ struct DataMigration {
     /// - Empty day entries are automatically filtered out during the load (via `RecordedDayData` parsing).
     /// - Merges into the days already in iCloud; a legacy day whose date iCloud already holds is dropped.
     /// - Cleans up old UserDefaults data only once iCloud holds every migrated day; otherwise retries next launch.
+    /// - A legacy day that fails to decode is skipped, and the legacy store is kept so it isn't lost.
     func migrateToICloudDrive() {
         guard !flags.isDone(Self.iCloudMigrationKey) else {
             return
         }
 
-        let existingData = legacySource.load()
+        let (existingData, skippedDayCount) = legacySource.loadSkippingBadDays()
 
         // Only migrate if there's actual data to move
         guard !existingData.isEmpty else {
@@ -120,8 +121,12 @@ struct DataMigration {
             }
         }
 
-        // Clean up old UserDefaults data
-        flags.clearLegacyStore()
+        // Clean up old UserDefaults data, unless it holds days that failed to decode
+        if skippedDayCount > 0 {
+            logger.error("Kept the legacy store: \(skippedDayCount) day(s) in it failed to decode")
+        } else {
+            flags.clearLegacyStore()
+        }
         flags.markDone(Self.iCloudMigrationKey)
 
         logger.info("Successfully migrated \(legacyOnlyDays.count) day(s) to iCloud Drive")
