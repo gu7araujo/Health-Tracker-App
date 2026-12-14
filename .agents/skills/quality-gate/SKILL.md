@@ -56,6 +56,8 @@ Every gate turns green through code or tests:
   - `localization-parity`, `missing key "k"` / `missing file`: add that key (or `.strings` file) to the named locale, translated. `"k" placeholders "…" differ from en.lproj "…"`: give the named locale's value the same format arguments as `en` (each listed as `%<argument number>$<type>`; order in the text may differ).
   - `test-mirror`, `no HealthTrackerTests/**/<Name>Tests.swift`: write that test file for the Domain/Data type. `... is not a unique name`: put the test at the mirrored path the message names. `stale exception`: delete that line from `scripts/fitness/test-mirror-exceptions.txt`.
   - `notification-center-isolation`, `"<declaration>" is not nonisolated in a file that calls UNUserNotificationCenter`: declare that type or extension `nonisolated` (`HealthTracker/Data/AGENTS.md`, Notifications).
+  - `tests-assert`, `<test> asserts nothing`: assert what the test's caller would see (`tdd` skill, **Anti-patterns**). `stale exception`: delete that line from `scripts/fitness/tests-assert-exceptions.txt`.
+  - `compiler-silencers`, `<n> <silencer>, <m> allowed`: fix the code the new silencer hides (the diagnostic it silences says what). `stale exception`: lower the count, or delete the line, in `scripts/fitness/compiler-silencers-exceptions.txt`.
   - `accessibility-ids`, `"<id>" not declared in HealthTracker/Presentation/AccessibilityID.swift`: make the UI tests' `AccessibilityID` match the app's (rename or remove the stale ID, or add the identifier to the app).
 - **Unit tests / UI tests**: the failures are in `build/xcodebuild.log`; reproduce one with the Xcode MCP `RunSomeTests` on that test (the `cli-test` skill's single-test command once an MCP test call has errored).
 - **Unused code**: Periphery (`.periphery.yml`, strict, no baseline) scans the index of the gate's own test build and fails on any unused declaration. It prints each finding on stderr as `<file>:<line>:<col>: warning: <finding>` (e.g. `Unused function 'name()'`, `Assign-only property`).
@@ -67,7 +69,7 @@ Every gate turns green through code or tests:
 
 `persisted-shape-guard: ... warning: persisted shape changed` (pre-push, or a PR annotation) never fails a gate: add a migration (`HealthTracker/Data/AGENTS.md`, Data Migrations), or say in the PR why the change needs none.
 
-Lowering a threshold, adding a path to `scripts/coverage-exceptions.txt` or `scripts/fitness/test-mirror-exceptions.txt`, adding a `swiftlint:disable` or `// periphery:ignore`, or regenerating the lint baseline to absorb a new violation is the user's call. When one is genuinely warranted, make it a separate, explicit line in the report and PR description with the reason.
+Lowering a threshold, adding an entry to `scripts/coverage-exceptions.txt` or a `scripts/fitness/*-exceptions.txt` list, adding a silencer (`swiftlint:disable`, `// periphery:ignore` or another that `compiler-silencers.sh` counts), or regenerating the lint baseline to absorb a new violation is the user's call. When one is genuinely warranted, make it a separate, explicit line in the report and PR description with the reason.
 
 ## 4. Find the least-covered files
 

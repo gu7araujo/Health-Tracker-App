@@ -174,14 +174,14 @@
       "source": "mattpocock/skills, skills/engineering/tdd/SKILL.md",
       "upstream": null,
       "base": null,
-      "edits": "fitted to the iOS repo (#25); evidence-path.md adapted from akitaonrails/my-skills@1aba042 verification-planning; a new feature starts from Gherkin scenarios (docs/decisions/0002)"
+      "edits": "fitted to the iOS repo (#25); evidence-path.md adapted from akitaonrails/my-skills@1aba042 verification-planning; a new feature starts from Gherkin scenarios (docs/decisions/0002); a Vacuous anti-pattern named after ub-mode's test and enforced by scripts/fitness/tests-assert.sh"
     },
     "ub-mode": {
       "origin": "copy",
       "source": "SKILL.md",
       "upstream": "unclebob/ub-mode@3da62bf",
-      "base": null,
-      "edits": null
+      "base": "2799c3f",
+      "edits": "fitted to HealthTracker: upstream headings kept, each rule pointed at the repo doc, skill or check that holds it; crapper, dryer and mutator deferred to docs/decisions/0005; push to the main line replaced by a PR the user merges"
     },
     "unslop": {
       "origin": "copy",

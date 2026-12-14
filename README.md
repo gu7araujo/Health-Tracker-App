@@ -251,11 +251,13 @@ Some rules span several files, which SwiftLint can't see. Small bash scripts in 
 | `test-mirror.sh` | A Domain/Data `.swift` file has no `HealthTrackerTests/**/<Name>Tests.swift`. Protocol-only files don't count. A name shared with another app file needs its test at the mirrored path, `HealthTrackerTests/<dirs>/<Name>Tests.swift` | `HealthTrackerTests/AGENTS.md` (mirrors the production tree) |
 | `accessibility-ids.sh` | An ID in `HealthTrackerUITests/Support/AccessibilityID.swift` isn't declared in `HealthTracker/Presentation/AccessibilityID.swift` | `HealthTrackerUITests/AGENTS.md` rule_2 |
 | `notification-center-isolation.sh` | A file under `HealthTracker/` calls `UNUserNotificationCenter` and declares a type or extension that isn't `nonisolated` (actors pass) | `Data/AGENTS.md` Notifications |
+| `tests-assert.sh` | A `@Test` function under `HealthTrackerTests/` holds no `#expect`, `#require`, `Issue.record`, `withKnownIssue` or `confirmation` in its own body (`#expect(true)` doesn't count) | `HealthTrackerTests/AGENTS.md` (every test asserts) |
+| `compiler-silencers.sh` | A `.swift` file under `HealthTracker*/` holds more `swiftlint:disable`, `swiftformat:disable`, `periphery:ignore`, `nonisolated(unsafe)`, `@unchecked Sendable` or `@preconcurrency` than its exceptions entry allows | Root `AGENTS.md` Quality Gates (a silencer is the user's call) |
 | `persisted-shape-guard.sh` (warns only) | A `Codable` member of `DayData`, `RecordedDayData`, `Meal`, `Workout`, `Mood` or `DayDataContainer` changed, but neither `HealthTracker/Data/Migration/` nor `DataMigrationTests` did | `Data/AGENTS.md` Data Migrations |
 
-`scripts/fitness/run` runs the first four, prints one `<check>: <file>[:<line>]: <message>` line per violation and then `N violation(s)`, and exits 1 if N > 0.
+`scripts/fitness/run` runs the first six, prints one `<check>: <file>[:<line>]: <message>` line per violation and then `N violation(s)`, and exits 1 if N > 0.
 
-**Exceptions:** `scripts/fitness/test-mirror-exceptions.txt` lists the Domain/Data files allowed to have no mirrored test, one path per line with a reason. The check reports an entry as stale once its file has a test or is gone. Adding an entry is a deliberate decision, like adding a coverage exception: call it out in the PR.
+**Exceptions:** `scripts/fitness/test-mirror-exceptions.txt` lists the Domain/Data files allowed to have no mirrored test, one path per line with a reason. `tests-assert-exceptions.txt` lists the tests allowed to assert nothing (`<path>:<function>`), and `compiler-silencers-exceptions.txt` how many of each silencer a file may hold (`<path> <count> <silencer>`). Each check reports an entry as stale once it no longer matches (the file has a test, the test asserts, fewer silencers are left, or the file is gone), so the lists only shrink. Adding an entry is a deliberate decision, like adding a coverage exception: call it out in the PR.
 
 **Where they run:**
 - `scripts/fitness/run`: the Fitness gate of `scripts/quality` (both modes), the pre-commit hook (when a `.swift` or `.strings` file is staged), and the CI `lint` job.
@@ -353,7 +355,7 @@ Agents follow [`AGENTS.md`](AGENTS.md) (Quality Gates section) and the `quality-
 | `scripts/tool-versions.env` | Pinned SwiftLint / SwiftFormat / ShellCheck / Periphery / Xcode versions and test simulator model |
 | `scripts/quality-thresholds.env` | Coverage thresholds and ratchets |
 | `scripts/coverage-exceptions.txt` | Files grandfathered below the per-file floor |
-| `scripts/fitness/` | [Fitness functions](#fitness-functions): the cross-file checks, `run`, and `test-mirror-exceptions.txt` |
+| `scripts/fitness/` | [Fitness functions](#fitness-functions): the cross-file checks, `run`, and their `*-exceptions.txt` lists |
 | `scripts/lib/` | Pieces used by `scripts/quality` (coverage math, simulator picking, report table). Each has tests |
 | `scripts/tests/run` | Runs every `scripts/tests/test-*.sh` (the scripts' own tests, no simulator needed) |
 | `scripts/ci/` | CI helpers: `install-tools.sh` (pinned SwiftLint/SwiftFormat/ShellCheck, and Periphery on macOS), `select-xcode.sh` (pinned Xcode), `install-simulator-runtime.sh` (an iOS runtime at the SDK's version, for the intents UI tests), `summary.sh` (gate table for the job summary), `docs-only.sh` (whether a PR touches only docs or agent config, for the `changes` job) |
