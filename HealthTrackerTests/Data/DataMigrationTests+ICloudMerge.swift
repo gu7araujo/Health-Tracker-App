@@ -71,23 +71,17 @@ extension DataMigrationTests {
 
     @Test("A legacy day that fails to decode doesn't lose the good ones, and the legacy store is kept")
     func migrateToICloudDrive_migratesGoodDays_andKeepsLegacyStore_whenADayFailsToDecode() throws {
-        let suite = try TestUserDefaults()
-        defer { suite.remove() }
         let goodDay = try #require(TestDataBuilder.makeRecordedOptimalDay(date: dayStart))
-        let goodDayJSON = try #require(String(bytes: JSONEncoder().encode(goodDay.dayData), encoding: .utf8))
-        suite.defaults.set(Data("{\"days\": [\(goodDayJSON), {}]}".utf8), forKey: "store")
+        let legacy = MockLocalDataSource()
+        legacy.loadResult = [goodDay]
+        legacy.skippedDayCountResult = 1
         let cloud = MockLocalDataSource()
+        let flags = MockMigrationFlagStore()
 
-        DataMigration(
-            legacySource: UserDefaultsDataSource(userDefaults: suite.defaults),
-            cloudSource: cloud,
-            flags: suite.defaults,
-            backUp: { true },
-            logger: MockLogger()
-        ).migrateToICloudDrive()
+        makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
 
         #expect(cloud.saveCalledWith == [goodDay])
-        #expect(suite.defaults.data(forKey: "store") != nil)
-        #expect(suite.defaults.isDone(DataMigration.iCloudMigrationKey))
+        #expect(!flags.clearLegacyStoreCalled)
+        #expect(flags.isDone(DataMigration.iCloudMigrationKey))
     }
 }

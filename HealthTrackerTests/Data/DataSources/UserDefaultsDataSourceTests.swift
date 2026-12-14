@@ -65,15 +65,30 @@ final class UserDefaultsDataSourceTests {
         #expect(result.isEmpty)
     }
 
-    @Test func load_keepsGoodDays_whenADayFailsToDecode() throws {
+    @Test func loadSkippingBadDays_keepsGoodDaysAndCountsTheBadOne() throws {
         let key = "test-key-\(UUID().uuidString)"
         let goodDay = TestDataBuilder.makeOptimalDay()
         let goodDayJSON = try #require(String(bytes: JSONEncoder().encode(goodDay), encoding: .utf8))
         testDefaults.set(Data("{\"days\": [\(goodDayJSON), {}]}".utf8), forKey: key)
 
         let dataSource = UserDefaultsDataSource(userDefaults: testDefaults, storageKey: key)
+        let loaded = dataSource.loadSkippingBadDays()
 
+        #expect(loaded.days.map(\.dayData) == [goodDay])
+        #expect(loaded.skippedDayCount == 1)
         #expect(dataSource.load().map(\.dayData) == [goodDay])
+    }
+
+    @Test func loadSkippingBadDays_countsNothing_whenEveryDayDecodes() throws {
+        let key = "test-key-\(UUID().uuidString)"
+        let dataSource = UserDefaultsDataSource(userDefaults: testDefaults, storageKey: key)
+        let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
+        dataSource.save([day])
+
+        let loaded = dataSource.loadSkippingBadDays()
+
+        #expect(loaded.days == [day])
+        #expect(loaded.skippedDayCount == 0)
     }
 
     // MARK: - Save and Load Round-Trip Tests

@@ -14,6 +14,8 @@ final class MockLocalDataSource: LocalDataSourceProtocol, LegacyDataSource {
     // MARK: - Stored Results
 
     var loadResult: [RecordedDayData] = []
+    /// How many undecodable days `loadSkippingBadDays` reports beside `loadResult`.
+    var skippedDayCountResult = 0
     /// What `save` returns: `false` stands for a write that was skipped or failed.
     var saveResult = true
 
@@ -30,7 +32,7 @@ final class MockLocalDataSource: LocalDataSourceProtocol, LegacyDataSource {
     }
 
     func loadSkippingBadDays() -> (days: [RecordedDayData], skippedDayCount: Int) {
-        (load(), 0)
+        (load(), skippedDayCountResult)
     }
 
     func save(_ days: [RecordedDayData]) -> Bool {
