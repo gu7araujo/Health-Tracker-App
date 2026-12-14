@@ -84,4 +84,20 @@ extension DataMigrationTests {
         #expect(!flags.clearLegacyStoreCalled)
         #expect(flags.isDone(DataMigration.iCloudMigrationKey))
     }
+
+    @Test("The legacy store is kept for its undecodable days even when iCloud already holds every good one")
+    func migrateToICloudDrive_keepsLegacyStore_whenADayFailsToDecode_andEveryGoodDayClashes() throws {
+        let legacy = MockLocalDataSource()
+        legacy.loadResult = try [#require(TestDataBuilder.makeRecordedPoorDay(date: dayStart.addingTimeInterval(3600)))]
+        legacy.skippedDayCountResult = 1
+        let cloud = MockLocalDataSource()
+        cloud.loadResult = try [#require(TestDataBuilder.makeRecordedOptimalDay(date: dayStart))]
+        let flags = MockMigrationFlagStore()
+
+        makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
+
+        #expect(cloud.saveCalledWith == nil)
+        #expect(!flags.clearLegacyStoreCalled)
+        #expect(flags.isDone(DataMigration.iCloudMigrationKey))
+    }
 }
