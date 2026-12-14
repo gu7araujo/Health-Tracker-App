@@ -8,19 +8,11 @@
 # the rest of the setup script still runs.
 # Never fails: a non-zero setup script stops the session from starting, so a failed call only warns.
 # swift-lsp, the one plugin it leaves out, needs Xcode, so a cloud session goes without it.
-# Each marketplace is pinned to a full commit sha (owner/repo#sha), so plugin updates arrive only by a PR here.
 # Usage: scripts/cloud-setup. Exit code: always 0.
 (
   set -uo pipefail
 
-  # Each marketplace is pinned to a commit (owner/repo#sha): a cloud session can push branches, so
-  # it runs only the third-party plugin code reviewed here. To update one, read the upstream diff
-  # since the pinned sha, then replace the sha (and the version in its comment). Take the new sha from the
-  # upstream default branch or a release tag: GitHub also serves a fork's commits under the parent repo.
-  marketplaces=(
-    AvdLee/Swift-Concurrency-Agent-Skill#3b1580d8398e0b5408b3bf0bada0e941a1cfc642 # 2.3.1
-    AvdLee/Swift-Testing-Agent-Skill#798e9b1a2bcac164d4f0c781908199e754f0bab6     # 1.2.0
-  )
+  marketplaces=(AvdLee/Swift-Concurrency-Agent-Skill AvdLee/Swift-Testing-Agent-Skill)
   plugins=(swift-concurrency@swift-concurrency-agent-skill swift-testing-expert@swift-testing-agent-skill)
 
   if ! command -v claude >/dev/null; then
