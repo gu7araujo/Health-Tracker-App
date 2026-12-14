@@ -30,7 +30,18 @@ GOOD
 
 ## 3. Write the description
 
-Fill `.github/pull_request_template.md`; its comments say what each section holds. Open **Summary** with the problem in a sentence or two, told from the user's original prompt, then the solution in a sentence. The implementation inventory goes after, only where a reviewer needs it:
+Fill `.github/pull_request_template.md`; its comments say what each section holds.
+
+Start the body with the **Origin** line: where the work started, then where it ran.
+
+- **Started from:** a Project (its name), a scheduled routine (its name: the `list_triggers` entry whose prompt opened this session), or a Claude Code session from Claude Desktop, from Duet, or local in a terminal.
+- **Ran on:** cloud on its environment, by name (`get_environment` returns it, such as `My app` or `Default`), or locally on the machine (the MacBook Air).
+
+In a cloud session, `get_session` gives `origin` and `environment_id`, and `get_environment` gives the environment's name. A session with no `claude-code-remote` tools runs locally; a cloud session attached to the Mac through Remote Control names both. When a value is still unknown, ask the user.
+
+> ✅ **Origin:** Claude Code session from Claude Desktop · Cloud, `My app` environment
+
+Open **Summary** with the problem in a sentence or two, told from the user's original prompt, then the solution in a sentence. The implementation inventory goes after, only where a reviewer needs it:
 
 BAD
 > ❌ Changed `DayDataRepository.add(_:)` to resolve the date through `Calendar.current.startOfDay(for: selectedDate)` instead of `Date.now`. Added `selectedDate` to `AddWaterUseCase`, updated `WaterViewModel` and its mock.
@@ -44,7 +55,7 @@ A change a screen shows gets its captures in **Visual proof**: `visual-proof` sk
 
 Delete the template's comments and any line that does not apply.
 
-**Done when:** **Merge risk** holds the section 4 assessment, **Quality gate** holds the table from the last `scripts/quality` run, **How verified** carries the Definition of done evidence that applies, every number in the body names its command or is labeled an estimate, and a reviewer who never saw the conversation knows from the first two sentences what was wrong and what changed.
+**Done when:** the body opens with the **Origin** line, **Merge risk** holds the section 4 assessment, **Quality gate** holds the table from the last `scripts/quality` run, **How verified** carries the Definition of done evidence that applies, every number in the body names its command or is labeled an estimate, and a reviewer who never saw the conversation knows from the first two sentences what was wrong and what changed.
 
 ## 4. Assess merge risk
 
