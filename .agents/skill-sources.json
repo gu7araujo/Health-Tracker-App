@@ -176,6 +176,13 @@
       "base": null,
       "edits": "fitted to the iOS repo (#25); evidence-path.md adapted from akitaonrails/my-skills@1aba042 verification-planning; a new feature starts from Gherkin scenarios (docs/decisions/0002)"
     },
+    "ub-mode": {
+      "origin": "copy",
+      "source": "SKILL.md",
+      "upstream": "unclebob/ub-mode@3da62bf",
+      "base": null,
+      "edits": null
+    },
     "unslop": {
       "origin": "copy",
       "source": "pstack/skills/unslop",
