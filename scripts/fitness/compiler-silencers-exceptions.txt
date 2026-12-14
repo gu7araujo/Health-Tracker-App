@@ -1,25 +1,26 @@
-# Silencers allowed by scripts/fitness/compiler-silencers.sh: `<repo-relative path> <count> <silencer>`, then a comment
-# with the reason. Adding an entry or raising a count is the user's call: call it out in the PR. The check reports an
-# entry whose file now holds fewer, so lower or remove it once the code no longer needs it.
+# Silencers allowed by scripts/fitness/compiler-silencers.sh: `<repo-relative path> <count> <silencer>`, the silencer
+# with its rule names as the file spells them (`swiftlint:disable:next force_cast`), then a comment with the reason.
+# Adding an entry or raising a count is the user's call: call it out in the PR. The check reports an entry whose file
+# now holds fewer, so lower or remove it once the code no longer needs it.
 
 # Intent raw values are a frozen contract (Presentation/Intents/AGENTS.md rule_1): they stay spelled out.
-HealthTracker/Presentation/Intents/IntentEnums.swift 1 swiftformat:disable  # redundantRawValues
-HealthTracker/Presentation/Intents/IntentEnums.swift 1 swiftlint:disable  # redundant_string_enum_value
+HealthTracker/Presentation/Intents/IntentEnums.swift 1 swiftformat:disable redundantRawValues
+HealthTracker/Presentation/Intents/IntentEnums.swift 1 swiftlint:disable redundant_string_enum_value
 
 # Composition roots: the one place Presentation builds Data types (presentation_no_data_layer).
-HealthTracker/Presentation/Intents/IntentUseCaseFactory.swift 1 swiftlint:disable
-HealthTracker/Presentation/ViewModels/MainViewModel.swift 2 swiftlint:disable
+HealthTracker/Presentation/Intents/IntentUseCaseFactory.swift 1 swiftlint:disable:next presentation_no_data_layer
+HealthTracker/Presentation/ViewModels/MainViewModel.swift 2 swiftlint:disable:next presentation_no_data_layer
 
 # Periphery can't see a property used only through its $binding (iOS 27 @State macro; docs/decisions/0004).
 HealthTracker/Presentation/Views/Components/CalendarStrip.swift 1 periphery:ignore
 HealthTracker/Presentation/Views/MainView.swift 2 periphery:ignore
 
 # Hand-mirrored UI-test catalogs, kept complete (docs/decisions/0004).
-HealthTrackerUITests/Support/AccessibilityID.swift 1 periphery:ignore
-HealthTrackerUITests/Support/EnglishLabel.swift 1 periphery:ignore
+HealthTrackerUITests/Support/AccessibilityID.swift 1 periphery:ignore:all
+HealthTrackerUITests/Support/EnglishLabel.swift 1 periphery:ignore:all
 
 # DayData's tests in one struct run past type_body_length and file_length.
-HealthTrackerTests/Domain/Entities/DayDataTests.swift 1 swiftlint:disable
+HealthTrackerTests/Domain/Entities/DayDataTests.swift 1 swiftlint:disable type_body_length file_length
 
 # Test spies passed where a Sendable dependency goes; they keep stubs and recorded calls in plain vars.
 HealthTrackerTests/Mocks/MockLogger.swift 1 @unchecked Sendable

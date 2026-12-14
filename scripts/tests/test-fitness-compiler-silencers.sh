@@ -56,7 +56,7 @@ put "$R" build/Generated/Output.swift '// swiftlint:disable all
 nonisolated(unsafe) var shared = 0'
 exceptions "$R" '# Header comment.
 
-HealthTracker/Presentation/Views/MainView.swift 2 swiftlint:disable  # composition root
+HealthTracker/Presentation/Views/MainView.swift 2 swiftlint:disable:next   presentation_no_data_layer  # composition root
 HealthTracker/Presentation/Views/MainView.swift   1   periphery:ignore
 HealthTrackerTests/Mocks/MockLogger.swift 1 @unchecked Sendable  # spy'
 out="$("$SCRIPT" "$R")"
@@ -70,9 +70,12 @@ out="$("$SCRIPT" "$TMP/empty")"
 code=$?
 [ "$code" -eq 0 ] || fail "an empty tree should exit 0 (got $code): $out"
 
-# Must fail: each silencer kind with no entry, one past its count, and stale entries.
+# Must fail: each silencer kind with no entry, one past its count, a rule added to an allowed line, a
+# source folder added later (any HealthTracker*/ folder), and stale entries.
 R="$TMP/fail"
 put "$R" HealthTracker/Presentation/Views/MainView.swift "$ROOT_VIEW"
+put "$R" HealthTracker/Presentation/Views/RootView.swift '// swiftlint:disable:next presentation_no_data_layer force_unwrapping
+let repository = HealthDataRepository()!'
 put "$R" HealthTracker/Data/Store.swift '// swiftformat:disable all
 @preconcurrency import UserNotifications
 final class Store: @unchecked Sendable {
@@ -81,8 +84,10 @@ final class Store: @unchecked Sendable {
 }'
 put "$R" HealthTrackerUITests/Support/Catalog.swift '// periphery:ignore:all - catalog'
 put "$R" HealthTrackerIntentsUITests/Steps.swift '// swiftlint:disable:this force_cast'
-exceptions "$R" 'HealthTracker/Presentation/Views/MainView.swift 1 swiftlint:disable  # one too few
+put "$R" HealthTrackerWidget/Entry.swift 'nonisolated(unsafe) var cache = 0'
+exceptions "$R" 'HealthTracker/Presentation/Views/MainView.swift 1 swiftlint:disable:next presentation_no_data_layer  # one too few
 HealthTracker/Presentation/Views/MainView.swift 2 periphery:ignore  # one too many
+HealthTracker/Presentation/Views/RootView.swift 1 swiftlint:disable:next presentation_no_data_layer  # rule added since
 HealthTracker/Domain/Gone.swift 1 @preconcurrency  # no such silencer'
 out="$("$SCRIPT" "$R")"
 code=$?
@@ -91,14 +96,17 @@ hint="fix the code it silences, or ask the user to add it to scripts/fitness/com
 expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:2: 1 @preconcurrency, 0 allowed; $hint"
 expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:3: 1 @unchecked Sendable, 0 allowed; $hint"
 expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:4: 1 nonisolated(unsafe), 0 allowed; $hint"
-expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:1: 1 swiftformat:disable, 0 allowed; $hint"
-expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:5: 1 swiftlint:disable, 0 allowed; $hint"
-expect "$out" "compiler-silencers: HealthTracker/Presentation/Views/MainView.swift:2,6: 2 swiftlint:disable, 1 allowed; $hint"
-expect "$out" "compiler-silencers: HealthTrackerUITests/Support/Catalog.swift:1: 1 periphery:ignore, 0 allowed; $hint"
-expect "$out" "compiler-silencers: HealthTrackerIntentsUITests/Steps.swift:1: 1 swiftlint:disable, 0 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:1: 1 swiftformat:disable all, 0 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTracker/Data/Store.swift:5: 1 swiftlint:disable force_unwrapping, 0 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTracker/Presentation/Views/MainView.swift:2,6: 2 swiftlint:disable:next presentation_no_data_layer, 1 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTracker/Presentation/Views/RootView.swift:1: 1 swiftlint:disable:next presentation_no_data_layer force_unwrapping, 0 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTrackerUITests/Support/Catalog.swift:1: 1 periphery:ignore:all, 0 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTrackerIntentsUITests/Steps.swift:1: 1 swiftlint:disable:this force_cast, 0 allowed; $hint"
+expect "$out" "compiler-silencers: HealthTrackerWidget/Entry.swift:1: 1 nonisolated(unsafe), 0 allowed; $hint"
 expect "$out" "compiler-silencers: scripts/fitness/compiler-silencers-exceptions.txt:2: stale exception HealthTracker/Presentation/Views/MainView.swift periphery:ignore (only 1 left; lower the count to 1)"
-expect "$out" "compiler-silencers: scripts/fitness/compiler-silencers-exceptions.txt:3: stale exception HealthTracker/Domain/Gone.swift @preconcurrency (none left; remove the entry)"
-[ "$(wc -l <<<"$out")" -eq 10 ] || fail "should print exactly 10 violations, got:"$'\n'"$out"
+expect "$out" "compiler-silencers: scripts/fitness/compiler-silencers-exceptions.txt:3: stale exception HealthTracker/Presentation/Views/RootView.swift swiftlint:disable:next presentation_no_data_layer (none left; remove the entry)"
+expect "$out" "compiler-silencers: scripts/fitness/compiler-silencers-exceptions.txt:4: stale exception HealthTracker/Domain/Gone.swift @preconcurrency (none left; remove the entry)"
+[ "$(wc -l <<<"$out")" -eq 13 ] || fail "should print exactly 13 violations, got:"$'\n'"$out"
 
 # Larger than a pipe buffer (scripts/AGENTS.md pitfall_1): a file past 64 KB is read whole.
 R="$TMP/large"

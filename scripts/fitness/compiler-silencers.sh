@@ -2,9 +2,11 @@
 # No new comment or attribute that silences the compiler or a linter in the app and test sources
 # (ub-mode skill, Type System Discipline; root AGENTS.md Quality Gates: adding one is the user's call).
 #
-# Silencers, counted per .swift file under HealthTracker*/:
+# Silencers, counted per .swift file under every HealthTracker*/ source folder (not the .xcodeproj):
 #   - anywhere on a line, comments included: swiftlint:disable (also :next, :this, :previous),
-#     swiftformat:disable, periphery:ignore (also :all);
+#     swiftformat:disable, periphery:ignore (also :all), each with the rule names that follow it, so
+#     `swiftlint:disable:next force_cast` and `swiftlint:disable all` are different silencers and adding a
+#     rule to an allowed line is a new one;
 #   - in code, outside // comments and "..." strings: nonisolated(unsafe), @unchecked Sendable, @preconcurrency.
 #
 # Allowed: scripts/fitness/compiler-silencers-exceptions.txt, one `<repo-relative path> <count> <silencer>`
@@ -29,8 +31,9 @@ silencers() {
   awk '
     {
       line = $0
-      while (match(line, /swiftlint:disable|swiftformat:disable|periphery:ignore/)) {
-        print NR "\t" substr(line, RSTART, RLENGTH); line = substr(line, RSTART + RLENGTH)
+      while (match(line, /(swiftlint:disable|swiftformat:disable|periphery:ignore)(:[A-Za-z]+)?([[:space:]]+[A-Za-z_][A-Za-z0-9_,]*)*/)) {
+        found = substr(line, RSTART, RLENGTH); gsub(/[[:space:]]+/, " ", found)
+        print NR "\t" found; line = substr(line, RSTART + RLENGTH)
       }
       code = $0
       gsub(/"([^"\\]|\\.)*"/, "\"\"", code); sub(/\/\/.*/, "", code)
@@ -56,7 +59,9 @@ allowed() {
 
 # "<path>\t<silencer>\t<count>" for every file and silencer it holds.
 counts=""
-files="$(cd "$REPO" && for dir in HealthTracker HealthTrackerTests HealthTrackerUITests HealthTrackerIntentsUITests; do
+files="$(cd "$REPO" && for dir in HealthTracker*/; do
+  dir="${dir%/}"
+  case "$dir" in *.xcodeproj) continue ;; esac
   if [ -d "$dir" ]; then find "$dir" -name '*.swift'; fi
 done | LC_ALL=C sort)"
 while IFS= read -r path; do
