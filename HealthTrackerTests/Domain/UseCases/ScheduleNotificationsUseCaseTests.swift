@@ -170,7 +170,12 @@ struct ScheduleNotificationsUseCaseTests {
         #expect(mockService.scheduleNotificationIdentifiers.first == "lunch-reminder-2024-02-21")
     }
 
-    @Test func execute_schedulesLaterDaysAtOnePMAndEightPM() async throws {
+    /// The times release builds use for every day; `daysAfterNow` picks the window's first later day,
+    /// the leap day, the first day of the next month and the window's last day.
+    @Test(arguments: [
+        (1, 2, 21), (9, 2, 29), (10, 3, 1), (29, 3, 20)
+    ])
+    func execute_schedulesLaterDaysAtOnePMAndEightPM(daysAfterNow: Int, month: Int, day: Int) async throws {
         let mockService = MockNotificationService()
         mockService.authorizationStatusResult = .authorized
         let useCase = try ScheduleNotificationsUseCase(
@@ -181,10 +186,15 @@ struct ScheduleNotificationsUseCaseTests {
 
         try await useCase.execute(now: TestDataBuilder.fixedNoon)
 
+        let identifiers = mockService.scheduleNotificationIdentifiers
         let components = mockService.scheduleNotificationDateComponents
         try #require(components.count == 60)
-        #expect(components[2] == DateComponents(year: 2024, month: 2, day: 21, hour: 13, minute: 0))
-        #expect(components[3] == DateComponents(year: 2024, month: 2, day: 21, hour: 20, minute: 0))
+        let lunch = daysAfterNow * 2
+        let date = String(format: "2024-%02d-%02d", month, day)
+        #expect(identifiers[lunch] == "lunch-reminder-\(date)")
+        #expect(components[lunch] == DateComponents(year: 2024, month: month, day: day, hour: 13, minute: 0))
+        #expect(identifiers[lunch + 1] == "evening-reminder-\(date)")
+        #expect(components[lunch + 1] == DateComponents(year: 2024, month: month, day: day, hour: 20, minute: 0))
     }
 
     /// Debug builds (the test configuration) fire today's reminders 2 and 3 minutes after `now`.

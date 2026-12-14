@@ -103,8 +103,8 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
 
     /// Returns date components for lunch and evening notification timing for a specific date.
     ///
-    /// Debug builds return testable times (2-3 minutes from now) for today's notifications.
-    /// Future days use production times (1 PM, 8 PM). Release builds use production times for all days.
+    /// Every build schedules 1 PM and 8 PM (NOTIF-05, NOTIF-06). Debug builds alone move today's
+    /// reminders to 2-3 minutes from now, so a release build runs the same code the tests check.
     ///
     /// - Parameters:
     ///   - date: The target date for the notification
@@ -112,44 +112,23 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
     /// - Returns: Tuple of (lunch, evening) DateComponents with full date (year, month, day, hour, minute)
     private func notificationTiming(for date: Date, now: Date) -> (lunch: DateComponents, evening: DateComponents) {
         #if DEBUG
-            // Debug builds: testable times (NOTIF-23)
-            // Use provided date with testable hour/minute
-            let isToday = calendar.isDate(date, inSameDayAs: now)
-
-            if isToday {
-                // Today: 2-3 minutes from now for immediate testing
-                let lunchDate = now.addingTimeInterval(120)
-                let eveningDate = now.addingTimeInterval(180)
-
-                let lunchComponents = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: lunchDate)
-                let eveningComponents = calendar.dateComponents(
-                    [.year, .month, .day, .hour, .minute], from: eveningDate
+            // Debug builds: today's reminders fire right away, for quick testing (NOTIF-23)
+            if calendar.isDate(date, inSameDayAs: now) {
+                let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute]
+                return (
+                    calendar.dateComponents(fields, from: now.addingTimeInterval(120)),
+                    calendar.dateComponents(fields, from: now.addingTimeInterval(180))
                 )
-
-                return (lunchComponents, eveningComponents)
-            } else {
-                // Future days: use provided date with testable hours (13:00, 20:00)
-                var lunchComponents = calendar.dateComponents([.year, .month, .day], from: date)
-                lunchComponents.hour = 13
-                lunchComponents.minute = 0
-
-                var eveningComponents = calendar.dateComponents([.year, .month, .day], from: date)
-                eveningComponents.hour = 20
-                eveningComponents.minute = 0
-
-                return (lunchComponents, eveningComponents)
             }
-        #else
-            // Release builds: production times (NOTIF-05, NOTIF-06)
-            var lunchComponents = calendar.dateComponents([.year, .month, .day], from: date)
-            lunchComponents.hour = 13
-            lunchComponents.minute = 0
-
-            var eveningComponents = calendar.dateComponents([.year, .month, .day], from: date)
-            eveningComponents.hour = 20
-            eveningComponents.minute = 0
-
-            return (lunchComponents, eveningComponents)
         #endif
+        return (components(on: date, hour: 13), components(on: date, hour: 20))
+    }
+
+    /// The date components of `hour`:00 on `date`'s day.
+    private func components(on date: Date, hour: Int) -> DateComponents {
+        var components = calendar.dateComponents([.year, .month, .day], from: date)
+        components.hour = hour
+        components.minute = 0
+        return components
     }
 }
