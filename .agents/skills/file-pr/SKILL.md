@@ -51,6 +51,8 @@ GOOD
 
 Every number in the description or a commit message (a count, a score, a before and after) comes from a command you ran: name that command beside it, or label the number an estimate.
 
+A new feature gets the Gherkin scenarios it was built from in **Scenarios**, each with the test that covers it (`tdd` skill).
+
 A change a screen shows gets its captures in **Visual proof**: `visual-proof` skill.
 
 Any step the user must take by hand after merging (a pasted script, a setting, a command on the Mac) goes in **After merge**, the template's last section, one step per line, and in your report. Leave `Nothing` there only when merging finishes the change.

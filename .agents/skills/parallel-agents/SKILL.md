@@ -11,7 +11,8 @@ The orchestrating main session hands a subagent any step it needs back only as a
 
 - Run a subagent in the foreground when your next step needs its result, and in the background (the [harness routing](#harness-routing) table) otherwise. Run independent slices, or a staged pipeline (implement → review → verify), as a Workflow only when the user asks for one; without one, the orchestrator is the verify stage and checks each report field itself.
 - Brief each subagent as a cold start: the goal, the files, the constraints, its done-criterion, and the shape of the report to return. Write each skill it needs as a call in its first step (`Skill("tdd")` for an implementer, plus the skill the hooks require for the files it edits).
-- In an implementer's report, `red_evidence` is the test name plus its failing assertion line, `green_evidence` the gate table, `scenario` the en and pt-BR check for user-facing behaviour, `visual_proof` the capture files when a screen changed. The PR body's "How verified" lists the `skills_loaded`.
+- A new feature's Gherkin scenarios (`tdd` skill) are split across the briefs: each scenario has one owner, and an agent whose scenarios depend on another's waits for that checkpoint. An implementer's checkpoint is done when every scenario it owns has a passing test.
+- In an implementer's report, `scenario_tests` maps each scenario it owns to its test, `red_evidence` is the test name plus its failing assertion line, `green_evidence` the gate table, `scenario` the en and pt-BR check for user-facing behaviour, `visual_proof` the capture files when a screen changed. The PR body's "How verified" lists the `skills_loaded`.
 - Create a worktree only when the task requires it or the user asks.
 - A cloud subagent (`Agent` with `isolation: "remote"`) exists only in the Claude Code CLI. Elsewhere that call runs on this Mac: in T3 Code, ask the user for a linked environment or a cloud session started from claude.ai instead.
 

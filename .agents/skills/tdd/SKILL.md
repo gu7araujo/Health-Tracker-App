@@ -11,6 +11,8 @@ TDD is the red → green loop from the root `AGENTS.md` **Workflow**. This skill
 
 Workflow step 1 asks how you'll verify the change. When one unit test at an obvious seam answers it, start the loop. Read [`evidence-path.md`](evidence-path.md) first when it does not: a flaky or timing-dependent behaviour, a change that crosses layers or the app and intent boundary, a persisted-shape change, or anything visible only in the running app.
 
+A new feature starts from its **scenarios**: write them in Gherkin first, `Scenario Outline` with `Examples` for boundaries, then one test per scenario, named after it. They go in the PR's Scenarios section (`docs/decisions/0002-gherkin-in-briefs-and-prs.md`).
+
 ## Rules of the loop
 
 - **Red before green.** Write the test, run it, and watch it fail for the reason you expect. Then write only enough code to pass it. A bug fix starts red: a regression test that reproduces the bug.

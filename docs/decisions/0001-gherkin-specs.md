@@ -1,6 +1,6 @@
 # 0001. Gherkin specs and agent checkpoints
 
-- **Status:** Proposed
+- **Status:** Superseded by 0002
 - **Date:** 2026-12-14
 
 ## Question
