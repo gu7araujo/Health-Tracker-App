@@ -16,6 +16,7 @@ Each area keeps its rules in its own `AGENTS.md`. Claude Code loads it on the fi
 | `HealthTrackerUITests/` (XCUITest) | `HealthTrackerUITests/AGENTS.md` |
 | `HealthTrackerIntentsUITests/` (intents end to end, iOS 27) | also `HealthTrackerIntentsUITests/AGENTS.md` |
 | `scripts/`, `.githooks/`, `.github/` | `scripts/AGENTS.md` |
+| `docs/decisions/` (decision records: read before researching a question on process, tools or architecture) | `docs/decisions/AGENTS.md` |
 
 - `HealthTracker/UITestingSupport.swift` — the `-uiTesting` and unit-test-host startup switches; what each skips: the test targets' `AGENTS.md`.
 - `HealthTracker/Resources/` — `en` and `pt-BR` strings and `AppShortcuts.strings` (Siri phrases).
