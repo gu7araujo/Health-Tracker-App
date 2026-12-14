@@ -34,7 +34,7 @@ If a script could catch the mistake, propose a SwiftLint `custom_rules` entry, a
 ## 3. Find the existing home
 
 ```bash
-grep -rn '<keyword>' AGENTS.md HealthTracker*/AGENTS.md HealthTracker/*/AGENTS.md HealthTracker/Presentation/Intents/AGENTS.md scripts/AGENTS.md .agents/skills README.md
+grep -rn '<keyword>' AGENTS.md HealthTracker*/AGENTS.md HealthTracker/*/AGENTS.md HealthTracker/Presentation/Intents/AGENTS.md scripts/AGENTS.md docs/decisions/AGENTS.md .agents/skills README.md
 ```
 
 A meaning that already has a home gets edited there. One meaning in two places drifts, and inflates its importance.
