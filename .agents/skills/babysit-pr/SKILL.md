@@ -56,7 +56,7 @@ git fetch origin main && git log --oneline HEAD..origin/main
 
 When `main` moved under this PR (a conflict, or commits touching the same files), `git merge origin/main`, rerun the gate, and `git push` with a 600000 ms timeout (the pre-push hook runs `scripts/quality --fast`). Merge rather than rebase: `.claude/settings.json` denies force pushes.
 
-If a merged or open PR that overlaps this one makes it obsolete, stop watching and report it to the user. Close the PR only when the user authorized closing it; otherwise ask.
+If a merged or open PR that overlaps this one makes it obsolete, stop watching and report it to the user. Close the PR only when the user authorized closing it; otherwise ask. After closing it, release its issue (`issue-tracking` skill, section 3, step 4).
 
 ## 4. Stop
 

@@ -70,4 +70,4 @@ No retro log file: the issues are the log, so `gh issue list --label retro --sta
 
 ## 4. Implement the approved rows
 
-Batch a retro's approved rows into one branch and one PR whose body starts with a `Closes #<issue>` line per row, through the root `AGENTS.md` Workflow: each row's failing test first, `scripts/quality --full` green, then open the PR. Thresholds, exception lists, the lint baseline, `swiftlint:disable` and `periphery:ignore` change only in a row the user approved by number, called out under "Threshold or rule changes". The user merges.
+Claim each row's issue (`issue-tracking` skill, section 3), then batch the approved rows into one branch and one PR whose body starts with a `Closes #<issue>` line per row, through the root `AGENTS.md` Workflow: each row's failing test first, `scripts/quality --full` green, then open the PR. Thresholds, exception lists, the lint baseline, `swiftlint:disable` and `periphery:ignore` change only in a row the user approved by number, called out under "Threshold or rule changes". The user merges.
