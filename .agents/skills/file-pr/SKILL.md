@@ -53,9 +53,11 @@ Every number in the description or a commit message (a count, a score, a before 
 
 A change a screen shows gets its captures in **Visual proof**: `visual-proof` skill.
 
+Any step the user must take by hand after merging (a pasted script, a setting, a command on the Mac) goes in **After merge**, the template's last section, one step per line, and in your report. Leave `Nothing` there only when merging finishes the change.
+
 Delete the template's comments and any line that does not apply.
 
-**Done when:** the body opens with the **Origin** line, **Merge risk** holds the section 4 assessment, **Quality gate** holds the table from the last `scripts/quality` run, **How verified** carries the Definition of done evidence that applies, every number in the body names its command or is labeled an estimate, and a reviewer who never saw the conversation knows from the first two sentences what was wrong and what changed.
+**Done when:** the body opens with the **Origin** line, **After merge** lists every step left to the user or says `Nothing`, **Merge risk** holds the section 4 assessment, **Quality gate** holds the table from the last `scripts/quality` run, **How verified** carries the Definition of done evidence that applies, every number in the body names its command or is labeled an estimate, and a reviewer who never saw the conversation knows from the first two sentences what was wrong and what changed.
 
 ## 4. Assess merge risk
 
