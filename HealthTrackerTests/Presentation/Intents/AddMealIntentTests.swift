@@ -113,12 +113,12 @@ struct AddMealIntentTests {
     }
 
     @Test func dialog_readsInTheAppsLanguageInAnyHost() {
-        let expected = String(localized: "intent_add_meal_dialog \("Rice, beans")")
+        let expected = String(format: expectLocalized("intent_add_meal_dialog %@"), "Rice, beans")
 
         #expect(AddMealIntent.dialog(for: "Rice, beans").readByForeignHost == expected)
     }
 
     @Test func itemsPrompt_readsInTheAppsLanguageInAnyHost() {
-        #expect(AddMealIntent.itemsPrompt.readByForeignHost == String(localized: "intent_param_meal_items_prompt"))
+        #expect(AddMealIntent.itemsPrompt.readByForeignHost == expectLocalized("intent_param_meal_items_prompt"))
     }
 }

@@ -133,7 +133,8 @@ struct ScheduleNotificationsUseCaseTests {
         try await useCase.execute(now: TestDataBuilder.fixedNoon)
 
         #expect(mockService.scheduleNotificationTitles.count == 60)
-        #expect(mockService.scheduleNotificationTitles.allSatisfy { $0 == String(localized: "app_title") })
+        let title = expectLocalized("app_title")
+        #expect(mockService.scheduleNotificationTitles.allSatisfy { $0 == title })
     }
 
     // MARK: - Date-Specific Scheduling Tests

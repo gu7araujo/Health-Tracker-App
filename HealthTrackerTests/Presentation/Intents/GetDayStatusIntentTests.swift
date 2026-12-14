@@ -20,7 +20,7 @@ struct GetDayStatusIntentTests {
 
     @Test func run_optimalDay_returnsStatusExplanation() {
         let day = TestDataBuilder.makeOptimalDay()
-        #expect(run(storing: day).text == NSLocalizedString("day_status_explanation.optimal", comment: ""))
+        #expect(run(storing: day).text == expectLocalized("day_status_explanation.optimal"))
     }
 
     @Test func run_moderateDay_returnsStatusExplanation() throws {
@@ -37,12 +37,12 @@ struct GetDayStatusIntentTests {
 
     @Test func run_incompleteDay_returnsIncompleteLine() {
         let day = TestDataBuilder.makeIncompleteDay()
-        #expect(run(storing: day).text == NSLocalizedString("intent_day_status_incomplete", comment: ""))
+        #expect(run(storing: day).text == expectLocalized("intent_day_status_incomplete"))
     }
 
     @Test func run_noStoredDay_returnsNoDataLine() {
         let (text, mockRepository) = run(storing: nil)
-        #expect(text == NSLocalizedString("intent_day_status_no_data", comment: ""))
+        #expect(text == expectLocalized("intent_day_status_no_data"))
         #expect(mockRepository.dayDataForDateCalledWith == TestDataBuilder.fixedDate)
     }
 }

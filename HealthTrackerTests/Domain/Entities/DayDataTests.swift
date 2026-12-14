@@ -677,10 +677,6 @@ struct DayDataTests {
 
     // MARK: - Status Explanation Tests
 
-    private func reason(_ key: String) -> String {
-        NSLocalizedString(key, comment: "")
-    }
-
     @Test func statusExplanation_isNil_forNoData() {
         #expect(TestDataBuilder.makeEmptyDay().statusExplanation == nil)
     }
@@ -693,7 +689,7 @@ struct DayDataTests {
 
     @Test func statusExplanation_optimal_returnsSuccessLine() {
         let dayData = TestDataBuilder.makeOptimalDay()
-        #expect(dayData.statusExplanation == reason("day_status_explanation.optimal"))
+        #expect(dayData.statusExplanation == expectLocalized("day_status_explanation.optimal"))
     }
 
     @Test("Three medium meals surface the multiple-medium reason under the poor header")
@@ -706,8 +702,8 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.meals_multiple_medium")) == true)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_explanation.poor")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.meals_multiple_medium")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_explanation.poor")) == true)
     }
 
     @Test("Any large meal surfaces the multiple-medium reason")
@@ -718,7 +714,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.meals_multiple_medium")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.meals_multiple_medium")) == true)
     }
 
     @Test("Exactly two medium meals surface the two-medium reason under the moderate header")
@@ -731,8 +727,8 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .moderate)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.meals_two_medium")) == true)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_explanation.moderate")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.meals_two_medium")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_explanation.moderate")) == true)
     }
 
     @Test("Zero water surfaces the water-none reason")
@@ -744,7 +740,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.water_none")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.water_none")) == true)
     }
 
     @Test("Low but non-zero water surfaces the water-low reason")
@@ -756,7 +752,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.water_low")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.water_low")) == true)
     }
 
     @Test("Water between 1.0 and 1.8 surfaces the water-moderate reason")
@@ -768,7 +764,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .moderate)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.water_moderate")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.water_moderate")) == true)
     }
 
     @Test(
@@ -776,7 +772,7 @@ struct DayDataTests {
         arguments: [(0.99, "day_status_reason.water_low"), (1.0, "day_status_reason.water_moderate")]
     )
     func statusExplanation_atLowWaterThreshold_namesWaterReason(water: Double, expectedKey: String) {
-        #expect(makeDay(water: water).statusExplanation?.contains(reason(expectedKey)) == true)
+        #expect(makeDay(water: water).statusExplanation?.contains(expectLocalized(expectedKey)) == true)
     }
 
     @Test("Water at 1.8 L gives no water reason")
@@ -786,7 +782,7 @@ struct DayDataTests {
         #expect(dayData.status == .moderate)
         let explanation = try #require(dayData.statusExplanation)
         for key in ["day_status_reason.water_none", "day_status_reason.water_low", "day_status_reason.water_moderate"] {
-            #expect(!explanation.contains(reason(key)))
+            #expect(!explanation.contains(expectLocalized(key)))
         }
     }
 
@@ -798,7 +794,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .moderate)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.workout_none")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.workout_none")) == true)
     }
 
     @Test("A short workout surfaces the workout-insufficient reason")
@@ -810,7 +806,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .moderate)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.workout_insufficient")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.workout_insufficient")) == true)
     }
 
     @Test("A neutral mood surfaces the mood-neutral reason")
@@ -822,7 +818,7 @@ struct DayDataTests {
         dayData.mood = .neutral
 
         #expect(dayData.status == .moderate)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.mood_neutral")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.mood_neutral")) == true)
     }
 
     @Test("A sad mood surfaces the mood-sad reason")
@@ -834,7 +830,7 @@ struct DayDataTests {
         dayData.mood = .sad
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.mood_sad")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.mood_sad")) == true)
     }
 
     @Test("Missing water counts as none and surfaces the water-none reason under the poor header")
@@ -845,8 +841,8 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_explanation.poor")) == true)
-        #expect(dayData.statusExplanation?.contains(reason("day_status_reason.water_none")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_explanation.poor")) == true)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.water_none")) == true)
     }
 
     @Test("A poor fallback day with no specific reasons ends with just the header and a period")
@@ -858,7 +854,7 @@ struct DayDataTests {
         dayData.mood = .good
 
         #expect(dayData.status == .poor)
-        #expect(dayData.statusExplanation == reason("day_status_explanation.poor") + ".")
+        #expect(dayData.statusExplanation == expectLocalized("day_status_explanation.poor") + ".")
     }
 
     @Test("A poor day with reasons joins them after the header and ends with a period")
@@ -870,7 +866,7 @@ struct DayDataTests {
 
         #expect(dayData.status == .poor)
         let explanation = try #require(dayData.statusExplanation)
-        #expect(explanation.hasPrefix(reason("day_status_explanation.poor") + ": "))
+        #expect(explanation.hasPrefix(expectLocalized("day_status_explanation.poor") + ": "))
         #expect(explanation.hasSuffix("."))
     }
 

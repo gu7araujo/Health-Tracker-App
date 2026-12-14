@@ -89,12 +89,12 @@ struct AddWorkoutIntentTests {
     }
 
     @Test func dialog_readsInTheAppsLanguageInAnyHost() {
-        let expected = String(localized: "intent_add_workout_dialog \("Swimming")")
+        let expected = String(format: expectLocalized("intent_add_workout_dialog %@"), "Swimming")
 
         #expect(AddWorkoutIntent.dialog(for: "Swimming").readByForeignHost == expected)
     }
 
     @Test func namePrompt_readsInTheAppsLanguageInAnyHost() {
-        #expect(AddWorkoutIntent.namePrompt.readByForeignHost == String(localized: "intent_param_workout_name_prompt"))
+        #expect(AddWorkoutIntent.namePrompt.readByForeignHost == expectLocalized("intent_param_workout_name_prompt"))
     }
 }
