@@ -170,7 +170,7 @@ struct ScheduleNotificationsUseCaseTests {
         #expect(mockService.scheduleNotificationIdentifiers.first == "lunch-reminder-2024-02-21")
     }
 
-    /// The times release builds use for every day; `daysAfterNow` picks the window's first later day,
+    /// The times every build uses for days after today; `daysAfterNow` picks the window's first later day,
     /// the leap day, the first day of the next month and the window's last day.
     @Test(arguments: [
         (1, 2, 21), (9, 2, 29), (10, 3, 1), (29, 3, 20)
@@ -188,6 +188,7 @@ struct ScheduleNotificationsUseCaseTests {
 
         let identifiers = mockService.scheduleNotificationIdentifiers
         let components = mockService.scheduleNotificationDateComponents
+        try #require(identifiers.count == 60)
         try #require(components.count == 60)
         let lunch = daysAfterNow * 2
         let date = String(format: "2024-%02d-%02d", month, day)

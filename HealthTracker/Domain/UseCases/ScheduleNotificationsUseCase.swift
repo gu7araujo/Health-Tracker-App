@@ -104,7 +104,7 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
     /// Returns date components for lunch and evening notification timing for a specific date.
     ///
     /// Every build schedules 1 PM and 8 PM (NOTIF-05, NOTIF-06). Debug builds alone move today's
-    /// reminders to 2-3 minutes from now, so a release build runs the same code the tests check.
+    /// reminders to 2-3 minutes from now, so release builds schedule later days through the code the tests check.
     ///
     /// - Parameters:
     ///   - date: The target date for the notification
@@ -112,7 +112,7 @@ final nonisolated class ScheduleNotificationsUseCase: Sendable {
     /// - Returns: Tuple of (lunch, evening) DateComponents with full date (year, month, day, hour, minute)
     private func notificationTiming(for date: Date, now: Date) -> (lunch: DateComponents, evening: DateComponents) {
         #if DEBUG
-            // Debug builds: today's reminders fire right away, for quick testing (NOTIF-23)
+            // Debug builds: today's reminders fire 2-3 minutes from now, for quick testing (NOTIF-23)
             if calendar.isDate(date, inSameDayAs: now) {
                 let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute]
                 return (
