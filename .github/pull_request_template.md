@@ -40,3 +40,9 @@ Closes #
 <!-- Lowered thresholds, new scripts/coverage-exceptions.txt entries, swiftlint:disable comments, each with its justification. Otherwise leave "None". -->
 
 None
+
+## After merge
+
+<!-- Every step the user must take by hand once this merges, because merging alone doesn't finish the change: each step on its own line, saying what to do and where (paste the new `scripts/cloud-setup` into the cloud environment's setup script, change a repo setting, run a command on the Mac). Keep the section and write "Nothing" when there is none. -->
+
+Nothing
