@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests scripts/cloud-setup: it adds each third-party marketplace and installs every plugin
+# Tests scripts/cloud-setup: it adds each third-party marketplace, pinned to a full commit sha, and installs every plugin
 # .claude/settings.json enables but swift-lsp, each plugin's marketplace is in its list, a failed
 # claude call warns but still exits 0, and pasted into a longer setup script it leaves the rest of
 # that script running.
@@ -50,7 +50,7 @@ run() {
     "$BASH" "$ROOT/scripts/cloud-setup" >/dev/null); } 2>&1
 }
 
-# Happy path: both marketplaces by their GitHub repo, then both plugins, exit 0, no warning.
+# Happy path: both marketplaces by their GitHub repo and a pinned sha, then both plugins, exit 0, no warning.
 # (Nothing on PATH but the fake claude and a bash, so a real claude is never run.)
 err="$(run "$TMP/ok.log")"
 code=$?

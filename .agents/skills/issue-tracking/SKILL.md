@@ -75,7 +75,7 @@ Any other issue is worked by one session at a time, in the cloud or on the user'
    ```bash
    gh api 'repos/{owner}/{repo}/issues?state=open&labels=cloud&sort=created&direction=asc&per_page=100' \
      --jq '.[] | select(.pull_request | not) | select(.user.login | IN("gu7araujo", "claude[bot]", "github-actions[bot]", "dependabot[bot]")) | select([.labels[].name] | index("in-progress") or index("your-call") | not) | "\(.number) \(.title)"'
-   gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | select(.body // "" | test("#<n>\\b")) | .number'
+   gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | select(.user.login | IN("gu7araujo", "claude[bot]", "github-actions[bot]", "dependabot[bot]")) | select(.body // "" | test("#<n>\\b")) | .number'
    ```
 
    When the user names an issue that carries `in-progress`, tell them who holds the claim. On their go-ahead, end that claim with a `Released: the user handed it to <cloud session | Mac session>` comment, then claim it; without one, wait until the claim is stale (below).
@@ -86,7 +86,7 @@ Any other issue is worked by one session at a time, in the cloud or on the user'
    gh api repos/{owner}/{repo}/issues/<n>/comments -f body="Claimed: <cloud session | Mac session>, branch <type>/<name>"
    ```
 
-   Then read the comments again (`gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | "\(.id) \(.created_at) \(.body)"'`). A `Released:` comment ends every claim before it; a `Taking over the stale claim from <date>` comment ends only the claim made on that date. When another session's claim that has not ended came before yours, delete yours (`gh api -X DELETE repos/{owner}/{repo}/issues/comments/<id>`), leave the label, and choose again.
+   Then read the comments again (`gh api repos/{owner}/{repo}/issues/<n>/comments --jq '.[] | "\(.id) \(.created_at) \(.user.login) \(.body)"'`). Only comments by `gu7araujo` or `claude[bot]` count as claims, releases or picks. A `Released:` comment ends every claim before it; a `Taking over the stale claim from <date>` comment ends only the claim made on that date. When another session's claim that has not ended came before yours, delete yours (`gh api -X DELETE repos/{owner}/{repo}/issues/comments/<id>`), leave the label, and choose again.
 3. **Work** it on the branch the claim names (`git switch -c <type>/<name>`), following the root `AGENTS.md` Workflow and Quality Gates through the PR. The PR body's line after its **Origin** line is `Closes #<n>`, so the merge closes the issue; a PR that does part of it says `Part of #<n>` instead. The label stays while the PR is open, and a closed issue may keep it.
 4. **Release** it when your session stops the work without closing the issue: it ends before a PR, a blocker or a `your-call` question halts it, or it closes its own PR unmerged.
 
