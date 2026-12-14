@@ -143,6 +143,56 @@ expect "$out" "tests-assert: scripts/fitness/tests-assert-exceptions.txt:1: stal
 expect "$out" "tests-assert: scripts/fitness/tests-assert-exceptions.txt:2: stale exception HealthTrackerTests/Data/GoneTests.swift:removed (no such test; remove the entry)"
 [ "$(wc -l <<<"$out")" -eq 6 ] || fail "should print exactly 6 violations, got:"$'\n'"$out"
 
+# Must fail, and name the right test: an attribute before @Test on its line, a raw-identifier name, a
+# display name holding "func", a multi-line string with an unbalanced brace (the next test is still
+# checked), #expect(true) with a message, a test inside a block comment (skipped), and a body that never
+# closes (fails closed).
+R="$TMP/parse"
+put "$R" HealthTrackerTests/ProbeTests.swift 'import Testing
+
+struct ProbeTests {
+    @MainActor @Test func attributed() { _ = 1 }
+
+    @Test func `raw name reads nothing`() {
+        _ = 2
+    }
+
+    @Test("the func call is checked")
+    func realName() {
+        _ = 3
+    }
+
+    @Test func corruptJSON() throws {
+        let json = """
+        { "date":
+        """
+        #expect(json.isEmpty == false)
+    }
+
+    @Test func afterJSON() {
+        _ = 4
+    }
+
+    @Test func trueWithMessage() {
+        #expect(true, "always")
+    }
+
+    /* @Test func commented() { } */
+
+    @Test func unclosed() {
+        _ = 5'
+out="$("$SCRIPT" "$R")"
+code=$?
+[ "$code" -eq 1 ] || fail "the parsing fixture should exit 1 (got $code)"
+nothing="asserts nothing; add a #expect or #require on what its caller would see"
+expect "$out" "tests-assert: HealthTrackerTests/ProbeTests.swift:4: attributed $nothing"
+expect "$out" "tests-assert: HealthTrackerTests/ProbeTests.swift:6: \`raw name reads nothing\` $nothing"
+expect "$out" "tests-assert: HealthTrackerTests/ProbeTests.swift:11: realName $nothing"
+expect "$out" "tests-assert: HealthTrackerTests/ProbeTests.swift:22: afterJSON $nothing"
+expect "$out" "tests-assert: HealthTrackerTests/ProbeTests.swift:26: trueWithMessage $nothing"
+expect "$out" "tests-assert: HealthTrackerTests/ProbeTests.swift:32: unclosed: can't find this test's function name or the end of its body; check its braces, or fix scripts/fitness/tests-assert.sh"
+[ "$(wc -l <<<"$out")" -eq 6 ] || fail "the parsing fixture should print exactly 6 violations, got:"$'\n'"$out"
+
 # Larger than a pipe buffer (scripts/AGENTS.md pitfall_1): a file past 64 KB is read whole.
 R="$TMP/large"
 {
