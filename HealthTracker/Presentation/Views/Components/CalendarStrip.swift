@@ -19,6 +19,7 @@ struct CalendarStrip: View {
     /// The first day of the week on screen. Starts on the current week, so the strip's first layout
     /// already shows it, and SwiftUI keeps that week in place when earlier weeks are prepended.
     @State private var visibleWeekStart: Date?
+    @ScaledMetric(relativeTo: .title3) private var stripHeight: CGFloat = 65
 
     /// Calendar configuration using system locale and timezone, with Monday as first day of week.
     private static var brazilianCalendar: Calendar {
@@ -44,7 +45,7 @@ struct CalendarStrip: View {
 
     var body: some View {
         GeometryReader { outerGeometry in
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(dates, id: \.self) { date in
                         let isSelected = brazilianCalendar.isDate(date, inSameDayAs: selectedDate)
@@ -70,10 +71,11 @@ struct CalendarStrip: View {
                 }
                 .scrollTargetLayout()
             }
+            .scrollIndicators(.hidden)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visibleWeekStart, anchor: .leading)
             .accessibilityIdentifier(AccessibilityID.calendarStrip)
-        }.frame(height: 65)
+        }.frame(height: stripHeight)
     }
 
     // MARK: - Date Formatting
@@ -192,19 +194,32 @@ struct CalendarStripDay: View {
     let status: DayStatus
     let onTap: () -> Void
 
+    @ScaledMetric(relativeTo: .title3) private var circleSize: CGFloat = 30
+
     var body: some View {
         VStack {
             Text(weekdayLetter)
                 .font(.title3)
-                .frame(width: 30, height: 30)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, circleSize * 0.07) // keeps a wide letter (W, M) inside the circle
+                // A day is a seventh of the screen wide, which is less than the circle at the largest text sizes
+                .frame(maxWidth: circleSize)
+                .frame(height: circleSize)
                 .background(circleBackground)
                 .foregroundColor(isFuture ? .gray : .primary)
 
-            Text("\(dayNumber)")
-                .font(.title3)
-                .fontWeight(isSelected ? .bold : .regular)
-                .foregroundColor(isFuture ? .gray : .primary)
+            ZStack {
+                Text(verbatim: "0").hidden() // holds the full line height when the number shrinks to fit
+                Text("\(dayNumber)")
+                    .fontWeight(isSelected ? .bold : .regular)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .foregroundColor(isFuture ? .gray : .primary)
+            }
+            .font(.title3)
         }
+        .padding(.horizontal, 1) // the ring's stroke draws 1 pt outside the circle
         .onTapGesture {
             if !isFuture {
                 onTap()
