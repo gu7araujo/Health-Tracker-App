@@ -1,6 +1,6 @@
 # 0001. Gherkin specs and agent checkpoints
 
-- **Status:** Accepted
+- **Status:** Proposed
 - **Date:** 2026-12-14
 
 ## Question
@@ -43,11 +43,11 @@ For parallel agents, the scenarios become checkpoints. Each agent gets a set of 
 | 1. Domain | A | the domain scenarios pass as unit tests |
 | 1. Data | B | the persistence scenarios pass and old JSON files still load |
 | 2. Presentation | C, after checkpoint 1 | the ViewModel scenarios pass in `en` and `pt-BR` |
-| 3. End to end | D | the UI-test scenarios pass and `scripts/quality --full` exits 0 |
+| 3. End to end | D, after checkpoint 2 | the UI-test scenarios pass and `scripts/quality --full` exits 0 |
 
 The orchestrating session then checks whether the named scenarios pass, instead of reading every line each agent wrote.
 
-## What the project already had
+### What the project already has
 
 - `HealthTrackerTests/Domain/Entities/DayDataTests.swift` names its tests like scenarios: "Three or more medium meals trigger poor status", "Optimal status with exactly 30 minutes of workout", "Missing water is poor even when every other category meets optimal".
 - The status rule in `HealthTracker/Domain/AGENTS.md` lists each tier with its thresholds.
@@ -84,6 +84,6 @@ Gherkin-style acceptance criteria were kept because:
 
 ## Revisit when
 
-- The next feature built with Gherkin acceptance criteria has merged: record whether the agents' output improved.
+- The next feature built with Gherkin acceptance criteria has merged: write a new record on whether the agents' output improved.
 - Someone other than the developer starts reading or approving specs.
 - A Gherkin runner for Swift Testing becomes well maintained.

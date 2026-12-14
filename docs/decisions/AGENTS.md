@@ -18,7 +18,7 @@ Write one when the user asks to keep research, or when a question is settled (ad
 
 - **File.** `NNNN-<topic>.md`, the next free four-digit number, topic in kebab case.
 - **Sections.** Copy the template below. Each section answers one thing; leave out Background when the question needs none.
-- **Status.** The user decides. Write `Proposed` until the user agrees, then `Accepted` or `Rejected`. A record replaced by a newer one gets `Superseded by NNNN`, and the newer one names it in its Background.
+- **Status.** The user decides. Write `Proposed` until the user agrees, then `Accepted` or `Rejected`. A record replaced by a newer one gets `Superseded by NNNN`, and the newer one names it in its Question.
 - **History.** A record is a snapshot of its date. After it merges, edit only its Status line. A changed decision is a new record.
 - **Prose.** The user reads these: follow the `unslop` skill.
 
