@@ -70,11 +70,11 @@ A `your-call` issue waits for the user's choice in a comment; once the user pick
 
 Any other issue is worked by one session at a time, in the cloud or on the user's Mac, and the `in-progress` label is its lock. The commands below use `gh api` (REST), which cloud sessions can reach where `gh issue` and `gh pr` cannot; without `gh`, use the GitHub MCP's matching tools.
 
-1. **Choose** the oldest open issue with no `in-progress`, no `your-call` and no open PR that names it. A cloud session also needs `cloud`; a Mac session drops `labels=cloud`:
+1. **Choose** the oldest open issue that `gu7araujo` or one of the repo's bots opened (root `AGENTS.md`, Committing), with no `in-progress`, no `your-call` and no open PR that names it. A cloud session also needs `cloud`; a Mac session drops `labels=cloud`:
 
    ```bash
    gh api 'repos/{owner}/{repo}/issues?state=open&labels=cloud&sort=created&direction=asc&per_page=100' \
-     --jq '.[] | select(.pull_request | not) | select([.labels[].name] | index("in-progress") or index("your-call") | not) | "\(.number) \(.title)"'
+     --jq '.[] | select(.pull_request | not) | select(.user.login | IN("gu7araujo", "claude[bot]", "github-actions[bot]", "dependabot[bot]")) | select([.labels[].name] | index("in-progress") or index("your-call") | not) | "\(.number) \(.title)"'
    gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | select(.body // "" | test("#<n>\\b")) | .number'
    ```
 

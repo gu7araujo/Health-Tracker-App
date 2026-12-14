@@ -12,7 +12,13 @@
 (
   set -uo pipefail
 
-  marketplaces=(AvdLee/Swift-Concurrency-Agent-Skill AvdLee/Swift-Testing-Agent-Skill)
+  # Each marketplace is pinned to a commit (owner/repo#sha): a cloud session can push branches, so
+  # it runs only the third-party plugin code reviewed here. To update one, read the upstream diff
+  # since the pinned sha, then replace the sha (and the version in its comment).
+  marketplaces=(
+    AvdLee/Swift-Concurrency-Agent-Skill#3b1580d8398e0b5408b3bf0bada0e941a1cfc642 # 2.3.1
+    AvdLee/Swift-Testing-Agent-Skill#798e9b1a2bcac164d4f0c781908199e754f0bab6     # 1.2.0
+  )
   plugins=(swift-concurrency@swift-concurrency-agent-skill swift-testing-expert@swift-testing-agent-skill)
 
   if ! command -v claude >/dev/null; then
