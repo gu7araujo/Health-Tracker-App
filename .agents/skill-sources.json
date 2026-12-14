@@ -174,7 +174,7 @@
       "source": "mattpocock/skills, skills/engineering/tdd/SKILL.md",
       "upstream": null,
       "base": null,
-      "edits": "fitted to the iOS repo (#25); evidence-path.md adapted from akitaonrails/my-skills@1aba042 verification-planning"
+      "edits": "fitted to the iOS repo (#25); evidence-path.md adapted from akitaonrails/my-skills@1aba042 verification-planning; a new feature starts from Gherkin scenarios (docs/decisions/0002)"
     },
     "unslop": {
       "origin": "copy",

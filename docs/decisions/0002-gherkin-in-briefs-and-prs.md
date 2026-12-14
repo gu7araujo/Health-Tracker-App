@@ -21,7 +21,7 @@ Three places were compared:
 
 Use options 2 and 3 together:
 
-- For a new feature, the orchestrator writes its scenarios in Gherkin before any code. Boundaries go in a `Scenario Outline` with an `Examples` table.
+- For a new feature, the session building it writes its scenarios in Gherkin before any code (`tdd` skill). Boundaries go in a `Scenario Outline` with an `Examples` table.
 - Each subagent's brief carries the scenarios it owns. Each scenario is owned by one agent. An agent whose scenarios depend on another agent's work waits for that checkpoint.
 - The implementer turns each scenario into a test named after it, and reports which test covers which scenario. Its checkpoint is done when every scenario it owns has a passing test.
 - The feature's PR description has a Scenarios section with the same scenarios. When no subagent is used, the scenarios still go in the PR.

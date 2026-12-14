@@ -53,7 +53,7 @@ Keep each file under 10 MB, GitHub's limit on a free plan.
 
 ## 3. Attach it
 
-Put a `## Visual proof` section after **Summary** in the PR body, stills side by side in a table and the video under it, each by its local path. `gh` uploads the files and swaps in their URLs:
+Fill the template's `## Visual proof` section in the PR body, stills side by side in a table and the video under it, each by its local path. `gh` uploads the files and swaps in their URLs:
 
 ```markdown
 | English | Português |
