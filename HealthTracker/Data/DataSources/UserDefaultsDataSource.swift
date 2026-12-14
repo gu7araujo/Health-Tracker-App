@@ -17,9 +17,15 @@ protocol LocalDataSourceProtocol {
     func save(_ days: [RecordedDayData]) -> Bool
 }
 
+/// The legacy store the iCloud migration reads from.
+protocol LegacyDataSource {
+    /// The days it holds, and how many it skipped because they failed to decode.
+    func loadSkippingBadDays() -> (days: [RecordedDayData], skippedDayCount: Int)
+}
+
 /// UserDefaults-based implementation of local data storage.
 /// Extracts persistence logic from the presentation layer.
-final class UserDefaultsDataSource: LocalDataSourceProtocol {
+final class UserDefaultsDataSource: LocalDataSourceProtocol, LegacyDataSource {
     private let userDefaults: UserDefaults
     private let storageKey: String
     private let logger: LoggerProtocol
@@ -35,22 +41,31 @@ final class UserDefaultsDataSource: LocalDataSourceProtocol {
     }
 
     /// Loads all stored day data from UserDefaults.
-    /// - Returns: Array of `RecordedDayData`, or empty array if none exist or decoding fails.
+    /// - Returns: Array of `RecordedDayData`, or empty array if none exist or the data isn't a container.
+    ///   A day that fails to decode is skipped.
     ///   Empty entries are filtered out during the parse from `DayData` to `RecordedDayData`.
     func load() -> [RecordedDayData] {
+        loadSkippingBadDays().days
+    }
+
+    func loadSkippingBadDays() -> (days: [RecordedDayData], skippedDayCount: Int) {
         logger.debug("Loading data from UserDefaults")
         guard let data = userDefaults.data(forKey: storageKey) else {
-            return []
+            return ([], 0)
         }
 
         do {
-            let container = try JSONDecoder().decode(DayDataContainer.self, from: data)
-            let decoded = container.days.compactMap(RecordedDayData.init)
-            logger.info("Successfully loaded \(decoded.count) days from UserDefaults")
-            return decoded
+            let (days, skippedDayCount) = try DayDataContainer.decodeSkippingBadDays(from: data)
+            let decoded = days.compactMap(RecordedDayData.init)
+            if skippedDayCount > 0 {
+                logger.error("Loaded \(decoded.count) days and skipped \(skippedDayCount) undecodable days")
+            } else {
+                logger.info("Successfully loaded \(decoded.count) days from UserDefaults")
+            }
+            return (decoded, skippedDayCount)
         } catch {
             logger.error("Failed to decode UserDefaults data: \(error.localizedDescription)")
-            return []
+            return ([], 0)
         }
     }
 

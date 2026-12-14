@@ -10,7 +10,7 @@ import Foundation
 
 /// Mock implementation of `LocalDataSourceProtocol` for testing.
 /// Allows tests to control return values and verify method calls.
-final class MockLocalDataSource: LocalDataSourceProtocol {
+final class MockLocalDataSource: LocalDataSourceProtocol, LegacyDataSource {
     // MARK: - Stored Results
 
     var loadResult: [RecordedDayData] = []
@@ -27,6 +27,10 @@ final class MockLocalDataSource: LocalDataSourceProtocol {
     func load() -> [RecordedDayData] {
         loadCalled = true
         return loadResult
+    }
+
+    func loadSkippingBadDays() -> (days: [RecordedDayData], skippedDayCount: Int) {
+        (load(), 0)
     }
 
     func save(_ days: [RecordedDayData]) -> Bool {

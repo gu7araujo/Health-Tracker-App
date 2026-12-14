@@ -9,7 +9,7 @@ import Foundation
 
 /// Container for encoding/decoding day data array.
 /// Maintains backwards compatibility with the original `Store` structure.
-/// Shared between `UserDefaultsDataSource` and `ICloudDriveDataSource`; the latter decodes
+/// Shared between `UserDefaultsDataSource` and `ICloudDriveDataSource`; both decode
 /// with `decodeSkippingBadDays(from:)`.
 struct DayDataContainer: Codable {
     let days: [DayData]
