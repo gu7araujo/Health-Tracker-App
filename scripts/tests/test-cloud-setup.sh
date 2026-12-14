@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests scripts/cloud-setup: it adds each third-party marketplace and installs every plugin
+# Tests scripts/cloud-setup: it adds each third-party marketplace, pinned to a full commit sha, and installs every plugin
 # .claude/settings.json enables but swift-lsp, each plugin's marketplace is in its list, a failed
 # claude call warns but still exits 0, and pasted into a longer setup script it leaves the rest of
 # that script running.
@@ -29,7 +29,7 @@ printf '%s\n' "$*" >>"$FAKE_CLAUDE_LOG"
 [ -z "${FAKE_CLAUDE_FAIL:-}" ] || [ "$*" != "$FAKE_CLAUDE_FAIL" ] || exit 1
 case "$*" in
   "plugin marketplace add "*)
-    case "$4" in
+    case "${4%%#*}" in
       AvdLee/Swift-Concurrency-Agent-Skill) name=swift-concurrency-agent-skill ;;
       AvdLee/Swift-Testing-Agent-Skill) name=swift-testing-agent-skill ;;
       *) echo "fake claude: add $4 to the marketplace map in test-cloud-setup.sh" >&2; exit 1 ;;
@@ -50,19 +50,25 @@ run() {
     "$BASH" "$ROOT/scripts/cloud-setup" >/dev/null); } 2>&1
 }
 
-# Happy path: both marketplaces by their GitHub repo, then both plugins, exit 0, no warning.
+# Happy path: both marketplaces by their GitHub repo and a pinned sha, then both plugins, exit 0, no warning.
 # (Nothing on PATH but the fake claude and a bash, so a real claude is never run.)
 err="$(run "$TMP/ok.log")"
 code=$?
 [ "$code" -eq 0 ] || fail "should exit 0, got $code"
 [ -z "$err" ] || fail "should print no warning, got: $err"
 for want in \
-  "plugin marketplace add AvdLee/Swift-Concurrency-Agent-Skill" \
-  "plugin marketplace add AvdLee/Swift-Testing-Agent-Skill" \
   "plugin install swift-concurrency@swift-concurrency-agent-skill" \
   "plugin install swift-testing-expert@swift-testing-agent-skill"; do
   grep -qxF "$want" "$TMP/ok.log" || fail "should run: claude $want"
 done
+# Each marketplace is pinned to a full commit sha (owner/repo#sha), so a cloud session runs the
+# plugin code that was reviewed here, not whatever the third-party repo's default branch holds now.
+for repo in AvdLee/Swift-Concurrency-Agent-Skill AvdLee/Swift-Testing-Agent-Skill; do
+  grep -qE "^plugin marketplace add $repo#[0-9a-f]{40}$" "$TMP/ok.log" ||
+    fail "should add $repo pinned to a full commit sha (owner/repo#<40-hex sha>)"
+done
+awk '$2 == "marketplace" && $4 !~ /#[0-9a-f]{40}$/ { bad = 1 } END { exit bad }' "$TMP/ok.log" ||
+  fail "every marketplace add should be pinned to a full commit sha"
 # An install needs its marketplace, so every add comes before the first install.
 awk '$2 == "install" { seen = 1 } $2 == "marketplace" && seen { bad = 1 } END { exit bad }' "$TMP/ok.log" ||
   fail "should add every marketplace before installing a plugin"
