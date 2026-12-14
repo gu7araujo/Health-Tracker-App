@@ -1,3 +1,7 @@
+Origin: <where the work started>; Machine: <where it ran>
+
+<!-- Where this work started and where it ran: the `file-pr` skill, section 3. -->
+
 Closes #
 
 <!-- The issue this PR does (`Part of #<n>` for part of it). Delete the line when there is none. -->
