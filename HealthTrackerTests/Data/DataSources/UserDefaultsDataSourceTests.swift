@@ -65,6 +65,17 @@ final class UserDefaultsDataSourceTests {
         #expect(result.isEmpty)
     }
 
+    @Test func load_keepsGoodDays_whenADayFailsToDecode() throws {
+        let key = "test-key-\(UUID().uuidString)"
+        let goodDay = TestDataBuilder.makeOptimalDay()
+        let goodDayJSON = try #require(String(bytes: JSONEncoder().encode(goodDay), encoding: .utf8))
+        testDefaults.set(Data("{\"days\": [\(goodDayJSON), {}]}".utf8), forKey: key)
+
+        let dataSource = UserDefaultsDataSource(userDefaults: testDefaults, storageKey: key)
+
+        #expect(dataSource.load().map(\.dayData) == [goodDay])
+    }
+
     // MARK: - Save and Load Round-Trip Tests
 
     @Test func saveAndLoad_roundTrip_preservesData() throws {

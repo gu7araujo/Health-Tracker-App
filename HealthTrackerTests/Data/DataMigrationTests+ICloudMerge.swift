@@ -2,7 +2,8 @@
 //  DataMigrationTests+ICloudMerge.swift
 //  HealthTrackerTests
 //
-//  migrateToICloudDrive() against an iCloud file another device already wrote (#254).
+//  migrateToICloudDrive() against an iCloud file another device already wrote (#254),
+//  and against a legacy store holding a day that fails to decode (#255).
 //
 
 import Foundation
@@ -66,5 +67,27 @@ extension DataMigrationTests {
         #expect(cloud.saveCalledWith != nil)
         #expect(!flags.clearLegacyStoreCalled)
         #expect(!flags.isDone(DataMigration.iCloudMigrationKey))
+    }
+
+    @Test("A legacy day that fails to decode doesn't lose the good ones, and the legacy store is kept")
+    func migrateToICloudDrive_migratesGoodDays_andKeepsLegacyStore_whenADayFailsToDecode() throws {
+        let suite = try TestUserDefaults()
+        defer { suite.remove() }
+        let goodDay = try #require(TestDataBuilder.makeRecordedOptimalDay(date: dayStart))
+        let goodDayJSON = try #require(String(bytes: JSONEncoder().encode(goodDay.dayData), encoding: .utf8))
+        suite.defaults.set(Data("{\"days\": [\(goodDayJSON), {}]}".utf8), forKey: "store")
+        let cloud = MockLocalDataSource()
+
+        DataMigration(
+            legacySource: UserDefaultsDataSource(userDefaults: suite.defaults),
+            cloudSource: cloud,
+            flags: suite.defaults,
+            backUp: { true },
+            logger: MockLogger()
+        ).migrateToICloudDrive()
+
+        #expect(cloud.saveCalledWith == [goodDay])
+        #expect(suite.defaults.data(forKey: "store") != nil)
+        #expect(suite.defaults.isDone(DataMigration.iCloudMigrationKey))
     }
 }
