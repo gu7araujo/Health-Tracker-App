@@ -43,8 +43,8 @@ ub-mode was read at `unclebob/ub-mode@3da62bf` (2026-11-02), the tools at `crapp
 
 - **Adopted:** the `ub-mode` skill, an adapted copy of upstream that points each rule at the repo doc, skill or check that holds it, and holds the rules no doc had.
 - **Adopted:** `scripts/fitness/tests-assert.sh` and `scripts/fitness/compiler-silencers.sh`, each with an exceptions list holding today's cases. Adding an entry is the user's call.
-- **Proposed, for the user to decide:** a report-only trial of the three tools, outside the gate:
-  1. **crapper** on the Mac after `scripts/quality --fast`, reading the gate's unit-test coverage: `mkdir -p target/coverage/swift && cp build/unit-coverage.json target/coverage/swift/xccov.json`, then `./crapper --use-existing-coverage HealthTracker` from the repo root. Compare its worst scores with SwiftLint's complexity warnings.
+- **Proposed, for the user to decide:** a report-only trial of the three tools, outside the gate. Until the user accepts this record, no agent downloads, builds or runs them; when the trial runs, pin each tool by commit and checksum, as `actionlint` is pinned in `ci.yml`.
+  1. **crapper** on the Mac after `scripts/quality --fast`, reading the gate's unit-test coverage: `mkdir -p target/coverage/swift && cp build/unit-coverage.json target/coverage/swift/xccov.json`, then `./crapper --use-existing-coverage HealthTracker` from the repo root. Compare its worst scores with SwiftLint's complexity warnings, then delete `target/`, which `.gitignore` doesn't cover.
   2. **dryer** on `HealthTracker/`. It needs no Xcode, so it could also run in the Linux `lint` job.
   3. **mutator** on `HealthTracker/Domain/Entities/DayData.swift` only, and compare its survivors with Muter's in 0004 (7 survivors, all logger calls).
 

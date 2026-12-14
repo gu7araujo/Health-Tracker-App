@@ -25,10 +25,10 @@ Each area keeps its rules in its own `AGENTS.md`. Claude Code loads it on the fi
 
 The core loop is **red → green**: write a failing test, then make it pass. Follow it always: call `Skill("tdd")` first.
 
-1. Before coding, plan with the `ub-mode` skill and state how you'll verify the change with something runnable: a unit or UI test, a bash command, a preview snapshot.
+1. Before coding, plan with `Skill("ub-mode")` and state how you'll verify the change with something runnable: a unit or UI test, a bash command, a preview snapshot.
 2. Write that test first and watch it fail (**red**). Every bug fix starts with a regression test that reproduces the bug.
 3. Implement the minimum code to pass it (**green**). On app or test code, then run the `simplify` skill over the diff.
-4. Iterate on `scripts/quality --fast` until it exits 0, so review sees a passing diff.
+4. Run `scripts/quality --fast` and iterate until it exits 0, so review sees a passing diff.
 5. Review the diff in a fresh-context subagent, never in the session that wrote it: `reviewing` skill.
 6. Run `scripts/quality --full` and iterate until it exits 0: the bar for **done** ([Quality Gates](#quality-gates)).
 
@@ -86,7 +86,7 @@ A skill loads only when called: make each call below. Each layer's `AGENTS.md` n
 
 - **Iterate** with `scripts/quality --fast`.
 - **Done** is `scripts/quality --full` exiting 0. A change touching only docs or agent config (the `paths-ignore` paths in `.github/workflows/ci.yml`) is done when `--fast` exits 0. Paste that run's gate table in your final report and PR.
-- **Fix a red gate in code or tests.** Lowering a threshold, editing `scripts/coverage-exceptions.txt` or a `scripts/fitness/*-exceptions.txt` list, adding a `swiftlint:disable` or other silencer (`compiler-silencers.sh`), or regenerating `.swiftlint-baseline.json` to absorb a new violation is the user's call: propose it, and call each one out in the report and PR.
+- **Fix a red gate in code or tests.** Lowering a threshold, editing `scripts/coverage-exceptions.txt` or `scripts/fitness/*-exceptions.txt`, adding a silencer (`compiler-silencers.sh`), or regenerating `.swiftlint-baseline.json` to absorb a new violation is the user's call: propose it, and call each one out in the report and PR.
 - Hooks in `.claude/hooks/` format and lint each `.swift` file you Edit or Write (or a Bash command writes), refuse Bash writes to one, refuse a View, unit-test or skill change until its skill is loaded, and name the doc, skill or runner a step needs; act on what they report.
 
 ## Data Migrations

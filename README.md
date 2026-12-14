@@ -180,7 +180,7 @@ Re-scan by hand after a gate run (it reads that run's index, so rebuild with `sc
 periphery scan --skip-build --index-store-path build/DerivedData/Index.noindex/DataStore
 ```
 
-**False positives.** Periphery can't see a use that only generated code makes. The known case: an iOS 27 `@State` property used only through its `$binding` (the `@State` macro hides the use). Mark it `// periphery:ignore - <reason>` (see `MainView.swift`). The UI-test catalogs `AccessibilityID.swift` and `EnglishLabel.swift` are kept complete on purpose, with a file-level `// periphery:ignore:all`, which also hides any entry that goes dead later. Adding an ignore is a deliberate decision, like a `swiftlint:disable`: call it out in the PR.
+**False positives.** Periphery can't see a use that only generated code makes. The known case: an iOS 27 `@State` property used only through its `$binding` (the `@State` macro hides the use). Mark it `// periphery:ignore - <reason>` (see `MainView.swift`). The UI-test catalogs `AccessibilityID.swift` and `EnglishLabel.swift` are kept complete on purpose, with a file-level `// periphery:ignore:all`, which also hides any entry that goes dead later. Adding an ignore is a deliberate decision, like a `swiftlint:disable`: `scripts/fitness/compiler-silencers.sh` fails until the user raises its count in `scripts/fitness/compiler-silencers-exceptions.txt`, so propose that and call it out in the PR.
 
 **Evaluated and skipped** (2026-10-23):
 - **Mutation testing (Muter):** no release since 2023; master inserts no mutants, and with the regression reverted it silently drops nested mutants and reports them as survivors. It would also cost ~25–35 macOS minutes a run. Revisit when upstream fixes it.
@@ -257,7 +257,7 @@ Some rules span several files, which SwiftLint can't see. Small bash scripts in 
 
 `scripts/fitness/run` runs the first six, prints one `<check>: <file>[:<line>]: <message>` line per violation and then `N violation(s)`, and exits 1 if N > 0.
 
-**Exceptions:** `scripts/fitness/test-mirror-exceptions.txt` lists the Domain/Data files allowed to have no mirrored test, one path per line with a reason. `tests-assert-exceptions.txt` lists the tests allowed to assert nothing (`<path>:<function>`), and `compiler-silencers-exceptions.txt` how many of each silencer a file may hold (`<path> <count> <silencer>`). Each check reports an entry as stale once it no longer matches (the file has a test, the test asserts, fewer silencers are left, or the file is gone), so the lists only shrink. Adding an entry is a deliberate decision, like adding a coverage exception: call it out in the PR.
+**Exceptions:** `scripts/fitness/test-mirror-exceptions.txt` lists the Domain/Data files allowed to have no mirrored test, one path per line with a reason. `tests-assert-exceptions.txt` lists the tests allowed to assert nothing (`<path>:<function>`), and `compiler-silencers-exceptions.txt` how many of each silencer a file may hold (`<path> <count> <silencer>`, the silencer with its rule names, like `swiftlint:disable:next force_cast`). Each check reports an entry as stale once it no longer matches (the file has a test, the test asserts, fewer silencers are left, or the file is gone), so the lists only shrink. Adding an entry is a deliberate decision, like adding a coverage exception: call it out in the PR.
 
 **Where they run:**
 - `scripts/fitness/run`: the Fitness gate of `scripts/quality` (both modes), the pre-commit hook (when a `.swift` or `.strings` file is staged), and the CI `lint` job.

@@ -58,5 +58,5 @@ Asserting a mock's `...Called` / `...CalledWith` flag is behaviour when the inte
   #expect(day.status == .incomplete)
   ```
 
-- **Vacuous**: the test would still pass if every function it calls returned nothing (`nil`, `[]`, `0`, no call made). It runs the code without checking it, so it only inflates coverage. `scripts/fitness/tests-assert.sh` fails a test with no assertion; one that asserts only what can't change (`#expect(true)`, a value it set itself) is yours to catch.
+- **Vacuous**: the test would still pass if every function it calls returned nothing (`nil`, `[]`, `0`, no call made). It runs the code without checking it, so it only inflates coverage. `scripts/fitness/tests-assert.sh` fails a test with no assertion or only `#expect(true)`; one that asserts only what can't change (`#expect(value == value)`, a value it set itself) is yours to catch.
 - **Horizontal slicing**: writing every test first, then every implementation. Bulk tests verify _imagined_ behaviour, lock in a test structure before the implementation is understood, and stay green through real changes. Work in **vertical slices**: one test, one implementation, repeat.

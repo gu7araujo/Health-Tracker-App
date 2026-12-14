@@ -74,7 +74,7 @@ The `tdd` skill. When an honest test is impractical (no seam reaches the behavio
 ### Type System Discipline
 
 * Make the illegal value impossible to write; parse outside data once, where it comes in (`Data/AGENTS.md` rule_3).
-* Do not silence the compiler or the linters. `scripts/fitness/compiler-silencers.sh` fails each new `swiftlint:disable`, `swiftformat:disable`, `periphery:ignore`, `nonisolated(unsafe)`, `@unchecked Sendable` or `@preconcurrency`; adding one to its exceptions list is the user's call.
+* Do not silence the compiler or the linters. `scripts/fitness/compiler-silencers.sh` fails each new `swiftlint:disable`, `swiftformat:disable`, `periphery:ignore`, `nonisolated(unsafe)`, `@unchecked Sendable` or `@preconcurrency`; adding one to its exceptions list is the user's call. So is weakening a setting that silences them: a rule in `.swiftlint.yml`, a regenerated `.swiftlint-baseline.json`, or a warning or concurrency setting in `project.pbxproj`.
 
 ### Make Operations Idempotent
 
@@ -103,7 +103,7 @@ The `tdd` skill. When an honest test is impractical (no seam reaches the behavio
 
 ## Crapper
 
-* Not adopted yet: `docs/decisions/0005-ub-mode-and-quality-tools.md` proposes a trial. Until it is decided, SwiftLint's `cyclomatic_complexity` (warning at 8) and the coverage minimums stand in.
+* Not adopted yet: `docs/decisions/0005-ub-mode-and-quality-tools.md` proposes a trial. Until it is decided, SwiftLint's `cyclomatic_complexity` (limits in `.swiftlint.yml`) and the coverage minimums stand in.
 * A function you make more complex gets a test for each new branch, and one past the warning gets split.
 
 ## Dryer
