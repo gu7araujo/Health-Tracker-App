@@ -1,4 +1,4 @@
-**Origin:** <started from> · <ran on>
+Origin: <where the work started>; Machine: <where it ran>
 
 <!-- Where this work started and where it ran: the `file-pr` skill, section 3. -->
 

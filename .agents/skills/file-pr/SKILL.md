@@ -32,14 +32,14 @@ GOOD
 
 Fill `.github/pull_request_template.md`; its comments say what each section holds.
 
-Start the body with the **Origin** line: where the work started, then where it ran.
+Start the body with the **Origin** line, `Origin: <where the work started>; Machine: <where it ran>`.
 
-- **Started from:** a Project (its name), a scheduled routine (its name: the `list_triggers` entry whose prompt opened this session), or a Claude Code session from Claude Desktop, from Duet, or local in a terminal.
-- **Ran on:** cloud on its environment, by name (`get_environment` returns it, such as `My app` or `Default`), or locally on the machine (the MacBook Air).
+- **Origin:** a Project (its name), a scheduled routine (its name: the `list_triggers` entry whose prompt opened this session), or a Claude Code session from Claude Desktop, from Duet, or local in a terminal.
+- **Machine:** cloud on its environment, by name (`get_environment` returns it, such as `My app` or `Default`), or locally on the machine (the MacBook Air).
 
 In a cloud session, `get_session` gives `origin` and `environment_id`, and `get_environment` gives the environment's name. A session with no `claude-code-remote` tools runs locally; a cloud session attached to the Mac through Remote Control names both. When a value is still unknown, ask the user.
 
-> ✅ **Origin:** Claude Code session from Claude Desktop · Cloud, `My app` environment
+> ✅ Origin: Claude Code session from Claude Desktop; Machine: Cloud, `My app` environment
 
 Open **Summary** with the problem in a sentence or two, told from the user's original prompt, then the solution in a sentence. The implementation inventory goes after, only where a reviewer needs it:
 
