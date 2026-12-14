@@ -24,6 +24,19 @@ extension DayDataContainer {
         return (days, file.days.count - days.count)
     }
 
+    /// Whether a save would keep everything in `data`: it decodes as a container, and re-encoding it gives
+    /// back the same JSON. A day that fails to decode, a key a newer app version wrote, or a value this
+    /// version clamps makes it `false`, as does a legacy format the file migrations rewrite.
+    static func decodesLosslessly(_ data: Data) -> Bool {
+        guard let container = try? JSONDecoder().decode(DayDataContainer.self, from: data),
+              let reEncoded = try? JSONEncoder().encode(container),
+              let original = try? JSONSerialization.jsonObject(with: data) as? NSDictionary
+        else {
+            return false
+        }
+        return original == (try? JSONSerialization.jsonObject(with: reEncoded)) as? NSDictionary
+    }
+
     private struct LossyFile: Decodable {
         let days: [LossyDay]
     }

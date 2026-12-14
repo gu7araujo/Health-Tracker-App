@@ -2,19 +2,24 @@
 //  ICloudDriveDataSourceTests+UnreadableFile.swift
 //  HealthTrackerTests
 //
-//  Tests that a data file that doesn't fully load is never saved over without a copy (#211).
+//  Tests that a data file a save would lose data from is never saved over without a copy (#211, #259).
 //
 
 import Foundation
 @testable import HealthTracker
 import Testing
 
-/// The two ways a data file can load with data missing.
+/// Data files that a save would lose data from: the first two load with days missing, the rest load
+/// fully but hold data this version doesn't keep.
 enum LossyDataFile: CaseIterable {
     /// Not JSON at all, so nothing decodes.
     case invalidJSON
     /// One day decodes and one doesn't.
     case oneUndecodableDay
+    /// Every day decodes, but one has a key a newer app version wrote, which this version drops (#259).
+    case newerVersionKey
+    /// Every day decodes, but one workout's duration is outside 1–300, which `Workout.Duration` clamps (#259).
+    case outOfRangeDuration
 }
 
 extension ICloudDriveDataSourceTests {
@@ -25,8 +30,8 @@ extension ICloudDriveDataSourceTests {
         switch file {
         case .invalidJSON:
             data = Data("{ this is not valid json !!!".utf8)
-        case .oneUndecodableDay:
-            // A poor day whose workout has `"duration": 45.5`, which `Workout.Duration` cannot decode
+        case .oneUndecodableDay, .newerVersionKey, .outOfRangeDuration:
+            // A second day, a poor one, carries what this version can't fully read
             let container = DayDataContainer(days: [
                 validDay, TestDataBuilder.makePoorDay(date: TestDataBuilder.fixedDatePlusOne)
             ])
@@ -37,7 +42,17 @@ extension ICloudDriveDataSourceTests {
             try #require(days.count == 2)
             var workouts = try #require(days[1]["workouts"] as? [[String: Any]])
             try #require(!workouts.isEmpty)
-            workouts[0]["duration"] = 45.5
+            switch file {
+            case .newerVersionKey:
+                days[1]["sleepHours"] = 7.5
+            case .outOfRangeDuration:
+                workouts[0]["duration"] = ["minutes": 500]
+            case .oneUndecodableDay:
+                // `Workout.Duration` cannot decode a non-integer
+                workouts[0]["duration"] = 45.5
+            case .invalidJSON:
+                Issue.record("`.invalidJSON` has no days to edit")
+            }
             days[1]["workouts"] = workouts
             json["days"] = days
             data = try JSONSerialization.data(withJSONObject: json)
@@ -191,6 +206,23 @@ extension ICloudDriveDataSourceTests {
         dataSource.save([day, laterDay])
 
         #expect(dataSource.load() == [day, laterDay])
+    }
+
+    /// A day logged now has a fractional-second date and a water total like 1.8 L that has no exact
+    /// binary form; the file the save writes must count as lossless, or every later save keeps a copy.
+    @Test func save_overFileItWroteWithFractionalValues_keepsNoCopy() throws {
+        let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let dataSource = ICloudDriveDataSource(logger: MockLogger(), directoryOverride: directory)
+        let day = try #require(RecordedDayData(TestDataBuilder.makeDayData(
+            date: TestDataBuilder.fixedDate.addingTimeInterval(0.123_456_789), water: 1.8
+        )))
+        dataSource.save([day])
+        try #require(dataSource.load() == [day])
+
+        dataSource.save([day])
+
+        #expect(try unreadableCopies(in: directory).isEmpty)
     }
 }
 

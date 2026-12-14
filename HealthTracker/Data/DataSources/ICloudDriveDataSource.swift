@@ -99,14 +99,15 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     }
 
     /// Before the data file at `url` is replaced, copies it to `HealthTrackerData.unreadable-<hash>.json`
-    /// when it doesn't fully decode, so the days this version can't read survive. The name comes from
+    /// when a save would lose some of it (`DayDataContainer.decodesLosslessly`), so the data this version
+    /// can't read or represent survives. The name comes from
     /// the bytes, so copies of different files never overwrite each other. Throws when the copy fails.
     private func keepCopyIfNotFullyReadable(at url: URL) throws {
         guard fileManager.fileExists(atPath: url.path) else {
             return
         }
         let data = try Data(contentsOf: url)
-        if let decoded = try? DayDataContainer.decodeSkippingBadDays(from: data), decoded.skippedDayCount == 0 {
+        if DayDataContainer.decodesLosslessly(data) {
             return
         }
 
