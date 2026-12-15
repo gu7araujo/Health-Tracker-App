@@ -140,7 +140,7 @@ extension ICloudDriveDataSourceTests {
         }
     }
 
-    @Test func load_keepsLocalFile_whenICloudSaveDoesNotWrite() throws {
+    @Test func load_returnsMergedDaysAndKeepsLocalFile_whenICloudSaveDoesNotWrite() throws {
         try withContainerAndLocal { container, local in
             let localDay = try #require(TestDataBuilder.makeRecordedOptimalDay())
             try #require(makeDataSource(container: nil, local: local).save([localDay]))
