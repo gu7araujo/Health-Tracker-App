@@ -28,18 +28,4 @@ final class HealthDataRepository: HealthDataRepositoryProtocol {
         let days = dataSource.load()
         return days.first { Calendar.current.isDate($0.dayData.date, inSameDayAs: date) }
     }
-
-    func saveDayData(_ dayData: RecordedDayData) {
-        var days = dataSource.load()
-
-        if let index = days.firstIndex(where: {
-            Calendar.current.isDate($0.dayData.date, inSameDayAs: dayData.dayData.date)
-        }) {
-            days[index] = dayData
-        } else {
-            days.append(dayData)
-        }
-
-        dataSource.save(days)
-    }
 }

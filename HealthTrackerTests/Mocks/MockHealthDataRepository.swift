@@ -21,7 +21,6 @@ final class MockHealthDataRepository: HealthDataRepositoryProtocol {
     // MARK: - Call Tracking
 
     var saveCalledWithDays: [RecordedDayData]?
-    var saveDayDataCalledWith: RecordedDayData?
     var dayDataForDateCalledWith: Date?
     var loadAllDaysCalled = false
 
@@ -57,9 +56,5 @@ final class MockHealthDataRepository: HealthDataRepositoryProtocol {
         return dayDataForDateResult.first { key, _ in
             calendar.isDate(key, inSameDayAs: date)
         }?.value
-    }
-
-    func saveDayData(_ dayData: RecordedDayData) {
-        saveDayDataCalledWith = dayData
     }
 }

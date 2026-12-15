@@ -25,8 +25,4 @@ protocol HealthDataRepositoryProtocol {
     /// - Parameter date: The date to look up.
     /// - Returns: The `RecordedDayData` for that date, or nil if not found.
     func dayData(for date: Date) -> RecordedDayData?
-
-    /// Updates or creates recorded day data for a specific date.
-    /// - Parameter dayData: The `RecordedDayData` to save or update.
-    func saveDayData(_ dayData: RecordedDayData)
 }
