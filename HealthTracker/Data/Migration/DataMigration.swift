@@ -157,16 +157,16 @@ struct DataMigration {
         return (days, addedCount)
     }
 
-    /// iCloud's day plus the legacy day's meals and workouts whose ids it lacks, and the legacy water
-    /// or mood where iCloud's day has none.
-    private static func merging(_ legacy: DayData, into cloud: DayData) -> DayData {
-        var day = cloud
-        let mealIDs = Set(cloud.meals.map(\.id))
-        day.meals += legacy.meals.filter { !mealIDs.contains($0.id) }
-        let workoutIDs = Set(cloud.workouts.map(\.id))
-        day.workouts += legacy.workouts.filter { !workoutIDs.contains($0.id) }
-        day.water = cloud.water ?? legacy.water
-        day.mood = cloud.mood ?? legacy.mood
+    /// `existing` plus the incoming day's meals and workouts whose ids it lacks, and the incoming water
+    /// or mood where `existing` has none.
+    private static func merging(_ incoming: DayData, into existing: DayData) -> DayData {
+        var day = existing
+        let mealIDs = Set(existing.meals.map(\.id))
+        day.meals += incoming.meals.filter { !mealIDs.contains($0.id) }
+        let workoutIDs = Set(existing.workouts.map(\.id))
+        day.workouts += incoming.workouts.filter { !workoutIDs.contains($0.id) }
+        day.water = existing.water ?? incoming.water
+        day.mood = existing.mood ?? incoming.mood
         return day
     }
 

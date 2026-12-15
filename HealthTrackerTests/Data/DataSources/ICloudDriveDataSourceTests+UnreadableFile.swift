@@ -25,7 +25,7 @@ enum LossyDataFile: CaseIterable {
 extension ICloudDriveDataSourceTests {
     /// Writes `file` as the data file, keeping `validDay` in it where the file has days. Returns the bytes written.
     @discardableResult
-    private func write(_ file: LossyDataFile, keeping validDay: DayData, in directory: URL) throws -> Data {
+    func write(_ file: LossyDataFile, keeping validDay: DayData, in directory: URL) throws -> Data {
         let data: Data
         switch file {
         case .invalidJSON:
@@ -62,7 +62,7 @@ extension ICloudDriveDataSourceTests {
     }
 
     /// The bytes of every `HealthTrackerData.unreadable-*.json` copy in `directory`.
-    private func unreadableCopies(in directory: URL) throws -> Set<Data> {
+    func unreadableCopies(in directory: URL) throws -> Set<Data> {
         try Set(
             FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
                 .filter { $0.lastPathComponent.hasPrefix("HealthTrackerData.unreadable") }

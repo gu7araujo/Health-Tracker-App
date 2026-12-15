@@ -310,3 +310,32 @@ extension ICloudDriveDataSourceTests {
         #expect(dataSource.load() == [day])
     }
 }
+
+/// File manager whose `createDirectory` always fails.
+private final nonisolated class FailingCreateDirectoryFileManager: FileManager {
+    override func createDirectory(
+        at _: URL, withIntermediateDirectories _: Bool, attributes _: [FileAttributeKey: Any]? = nil
+    ) throws {
+        throw CocoaError(.fileWriteNoPermission)
+    }
+}
+
+// MARK: - Injected file manager
+
+extension ICloudDriveDataSourceTests {
+    @Test func save_usesInjectedFileManagerToCreateMissingDirectory() throws {
+        let directory = try makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let mockLogger = MockLogger()
+        let dataSource = ICloudDriveDataSource(
+            logger: mockLogger,
+            directoryOverride: directory.appendingPathComponent("Documents"),
+            fileManager: FailingCreateDirectoryFileManager()
+        )
+
+        try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
+
+        #expect(mockLogger.didLog(level: .error, containing: "Failed to save"))
+        #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("Documents").path))
+    }
+}

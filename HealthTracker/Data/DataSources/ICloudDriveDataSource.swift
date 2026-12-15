@@ -52,8 +52,12 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
             return documentsURL.appendingPathComponent(fileName)
         }
 
-        // Fallback: local Documents directory
-        return localDirectory.appendingPathComponent(fileName)
+        return localFileURL
+    }
+
+    /// The file in the local Documents directory, used while iCloud is unavailable.
+    private var localFileURL: URL {
+        localDirectory.appendingPathComponent(fileName)
     }
 
     /// Loads all stored day data from the JSON file.
@@ -99,9 +103,8 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
             logger.error("File coordination error on read: \(coordinatorError.localizedDescription)")
         }
 
-        guard !lastLoadCouldNotRead, directoryOverride == nil,
-              fileManager.url(forUbiquityContainerIdentifier: nil) != nil
-        else {
+        // The iCloud file is in use: bring in the days saved while it wasn't
+        guard !lastLoadCouldNotRead, directoryOverride == nil, url != localFileURL else {
             return result
         }
         return bringingInLocalDays(to: result)
@@ -109,21 +112,23 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
 
     /// Merges the days saved to the local file while iCloud was unavailable into the iCloud file, as
     /// `DataMigration.merging` does: on a date clash iCloud's day wins. Removes the local file once the
-    /// save writes, after copying it if a save would lose some of it; until then each load tries again.
+    /// save writes, after copying it if a save would lose some of it (a file that doesn't decode adds no
+    /// days, and is copied aside); until then each load tries again.
     /// - Returns: `cloudDays` with the local days merged in.
     private func bringingInLocalDays(to cloudDays: [RecordedDayData]) -> [RecordedDayData] {
-        let localURL = localDirectory.appendingPathComponent(fileName)
+        let localURL = localFileURL
         guard fileManager.fileExists(atPath: localURL.path) else {
             return cloudDays
         }
-        let localDays: [RecordedDayData]
+        let data: Data
         do {
-            let data = try Data(contentsOf: localURL)
-            localDays = try DayDataContainer.decodeSkippingBadDays(from: data).days.compactMap(RecordedDayData.init)
+            data = try Data(contentsOf: localURL)
         } catch {
             logger.error("Kept the local data file: could not read it: \(error.localizedDescription)")
             return cloudDays
         }
+        let localDays = (try? DayDataContainer.decodeSkippingBadDays(from: data))?.days
+            .compactMap(RecordedDayData.init) ?? []
 
         let (days, addedCount) = DataMigration.merging(localDays, into: cloudDays)
         guard addedCount == 0 || save(days) else {
