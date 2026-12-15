@@ -124,7 +124,7 @@ extension ICloudDriveDataSourceTests {
         }
     }
 
-    @Test func load_savesToTheICloudFileItRead_whenICloudTurnsOffDuringTheLoad() throws {
+    @Test func load_savesToTheICloudFileItReadAndKeepsLocalFile_whenICloudTurnsOffDuringTheLoad() throws {
         try withContainerAndLocal { container, local in
             let localDay = try #require(TestDataBuilder.makeRecordedOptimalDay())
             try #require(makeDataSource(container: nil, local: local).save([localDay]))
@@ -135,6 +135,8 @@ extension ICloudDriveDataSourceTests {
             _ = dataSource.load()
 
             #expect(daysInFile(in: container.appendingPathComponent("Documents")) == [localDay])
+            // With iCloud off, the local file is the data file again
+            #expect(daysInFile(in: local) == [localDay])
         }
     }
 
@@ -145,7 +147,7 @@ extension ICloudDriveDataSourceTests {
             // A read-only container can't take the iCloud Documents directory, so the save writes nothing
             try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: container.path)
 
-            #expect(makeDataSource(container: container, local: local).load().isEmpty)
+            #expect(makeDataSource(container: container, local: local).load() == [localDay])
             #expect(daysInFile(in: local) == [localDay])
         }
     }

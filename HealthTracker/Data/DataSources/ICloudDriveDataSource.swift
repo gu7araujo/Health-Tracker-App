@@ -112,9 +112,10 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
 
     /// Merges the days saved to the local file while iCloud was unavailable into the iCloud file at
     /// `iCloudURL`, as `DataMigration.merging` does: on a date clash iCloud's day wins. Once the save
-    /// writes, moves the local file aside to `HealthTrackerData.local-<hash>.json`, which no load reads,
-    /// so what the merge dropped survives and nothing merges twice; until then each load tries again.
-    /// - Returns: `cloudDays` with the local days merged in, or `cloudDays` alone when the save doesn't write.
+    /// writes and while iCloud is still available, moves the local file aside to
+    /// `HealthTrackerData.local-<hash>.json`, which no load reads, so what the merge dropped survives and
+    /// nothing merges twice; until then each load tries again.
+    /// - Returns: `cloudDays` with the local days merged in.
     private func bringingInLocalDays(to cloudDays: [RecordedDayData], in iCloudURL: URL) -> [RecordedDayData] {
         let localURL = localFileURL
         guard fileManager.fileExists(atPath: localURL.path) else {
@@ -132,9 +133,13 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
 
         let (days, addedCount) = DataMigration.merging(localDays, into: cloudDays)
         guard addedCount == 0 || save(days, to: iCloudURL) else {
-            // Not the merged days: an edit to them would come back on the retry, from the local file
+            // The merged days, so a save made before the retry keeps the local ones wherever it writes
             logger.error("Kept the local data file: the iCloud save didn't write; will retry on the next load")
-            return cloudDays
+            return days
+        }
+        // iCloud turned off since the load: the local file is the data file again
+        guard fileURL == iCloudURL else {
+            return days
         }
         let asideURL = localDirectory.appendingPathComponent(Self.copyName("local", of: data))
         do {
