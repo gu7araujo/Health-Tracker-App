@@ -15,7 +15,9 @@ extension ICloudDriveDataSourceTests {
         let container = try makeTempDirectory()
         let local = try makeTempDirectory()
         defer {
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: container.path)
+            for directory in [container, local] {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
+            }
             try? FileManager.default.removeItem(at: container)
             try? FileManager.default.removeItem(at: local)
         }
@@ -86,20 +88,44 @@ extension ICloudDriveDataSourceTests {
             // A read-only container can't take the iCloud Documents directory, so the save writes nothing
             try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: container.path)
 
-            #expect(makeDataSource(container: container, local: local).load() == [localDay])
+            #expect(makeDataSource(container: container, local: local).load().isEmpty)
             #expect(daysInFile(in: local) == [localDay])
         }
     }
 
-    @Test func load_keepsCopyOfLocalFile_whenItHoldsDataASaveWouldLose() throws {
+    @Test func load_withoutICloud_keepsTheLocalFile() throws {
+        try withContainerAndLocal { _, local in
+            let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
+            let dataSource = makeDataSource(container: nil, local: local)
+            try #require(dataSource.save([day]))
+
+            #expect(dataSource.load() == [day])
+            #expect(FileManager.default.fileExists(atPath: dataFile(in: local).path))
+        }
+    }
+
+    @Test(arguments: [LossyDataFile.oneUndecodableDay, .newerVersionKey, .outOfRangeDuration])
+    func load_keepsCopyOfLocalFile_whenItHoldsDataASaveWouldLose(file: LossyDataFile) throws {
         try withContainerAndLocal { container, local in
-            let bytes = try write(.newerVersionKey, keeping: TestDataBuilder.makeOptimalDay(), in: local)
+            let bytes = try write(file, keeping: TestDataBuilder.makeOptimalDay(), in: local)
             let localDays = daysInFile(in: local)
-            try #require(localDays.count == 2)
+            try #require(!localDays.isEmpty)
 
             #expect(makeDataSource(container: container, local: local).load() == localDays)
             #expect(try unreadableCopies(in: local) == [bytes])
             #expect(!FileManager.default.fileExists(atPath: dataFile(in: local).path))
+        }
+    }
+
+    @Test func load_keepsLocalFile_whenItsCopyFails() throws {
+        try withContainerAndLocal { container, local in
+            let bytes = try write(.newerVersionKey, keeping: TestDataBuilder.makeOptimalDay(), in: local)
+            // A read-only local directory takes no copy, so the file it would lose data from stays
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: local.path)
+
+            _ = makeDataSource(container: container, local: local).load()
+
+            #expect(try Data(contentsOf: dataFile(in: local)) == bytes)
         }
     }
 
