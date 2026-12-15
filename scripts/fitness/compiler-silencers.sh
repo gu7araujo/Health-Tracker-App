@@ -57,14 +57,20 @@ allowed() {
   awk -F'\t' -v path="$1" -v kind="$2" '$2 == path && $4 == kind { print $3; found = 1; exit } END { if (!found) print 0 }' <<<"$excepted"
 }
 
+# sources: every .swift file under each HealthTracker*/ source folder, run from the repo root. A function,
+# not inline in $( ): bash 3.2 (macOS) misparses a case pattern or a quote in a comment inside $( ).
+sources() {
+  local dir
+  for dir in HealthTracker*/; do
+    dir="${dir%/}"
+    if [[ "$dir" == *.xcodeproj ]]; then continue; fi
+    if [ -d "$dir" ]; then find "$dir" -name '*.swift'; fi
+  done
+}
+
 # "<path>\t<silencer>\t<count>" for every file and silencer it holds.
 counts=""
-files="$(cd "$REPO" && for dir in HealthTracker*/; do
-  dir="${dir%/}"
-  # Not `case`: bash 3.2 (macOS) can't parse its `)` inside $( ).
-  if [[ "$dir" == *.xcodeproj ]]; then continue; fi
-  if [ -d "$dir" ]; then find "$dir" -name '*.swift'; fi
-done | LC_ALL=C sort)"
+files="$(cd "$REPO" && sources | LC_ALL=C sort)"
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   found="$(silencers "$REPO/$path")"
