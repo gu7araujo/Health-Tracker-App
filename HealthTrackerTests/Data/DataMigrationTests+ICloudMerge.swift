@@ -118,16 +118,17 @@ extension DataMigrationTests {
         #expect(flags.isDone(DataMigration.iCloudMigrationKey))
     }
 
-    @Test("A date clash keeps the legacy day's meals and workouts that iCloud's day lacks")
+    @Test("A date clash keeps the legacy day's meals and workouts whose ids iCloud's day lacks")
     func migrateToICloudDrive_keepsLegacyEntries_onDateClash() throws {
         let breakfast = Meal(description: "Breakfast")
         let lunch = Meal(description: "Lunch")
+        let olderLunch = Meal(id: lunch.id, description: "Lunch before an edit")
         let run = Workout(description: "Run")
         let walk = Workout(description: "Walk")
         let legacy = MockLocalDataSource()
         legacy.loadResult = try [recorded(DayData(
             date: dayStart.addingTimeInterval(3600),
-            meals: [breakfast, lunch],
+            meals: [breakfast, olderLunch],
             workouts: [run]
         ))]
         let cloud = MockLocalDataSource()
@@ -136,38 +137,49 @@ extension DataMigrationTests {
 
         makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
 
-        let saved = try #require(cloud.saveCalledWith?.first?.dayData)
-        #expect(saved.meals == [lunch, breakfast])
-        #expect(saved.workouts == [walk, run])
-        #expect(saved.date == dayStart)
+        let expected = try recorded(DayData(date: dayStart, meals: [lunch, breakfast], workouts: [walk, run]))
+        #expect(cloud.saveCalledWith == [expected])
         #expect(flags.clearLegacyStoreCalled)
     }
 
-    @Test("A date clash fills water and mood from the legacy day when iCloud's day has none")
-    func migrateToICloudDrive_fillsWaterAndMood_onDateClash() throws {
-        let lunch = Meal(description: "Lunch")
-        let legacy = MockLocalDataSource()
-        legacy.loadResult = try [recorded(DayData(date: dayStart, water: 1.5, mood: .good))]
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = try [recorded(DayData(date: dayStart, meals: [lunch]))]
-
-        makeMigration(legacy: legacy, cloud: cloud).migrateToICloudDrive()
-
-        let saved = try #require(cloud.saveCalledWith?.first?.dayData)
-        #expect(saved == DayData(date: dayStart, meals: [lunch], water: 1.5, mood: .good))
-    }
-
-    @Test("A date clash keeps iCloud's water and mood over the legacy day's")
-    func migrateToICloudDrive_keepsCloudWaterAndMood_onDateClash() throws {
+    @Test(
+        "A date clash fills water and mood from the legacy day only where iCloud's day has none",
+        arguments: [
+            WaterMoodClash(cloudWater: nil, cloudMood: nil, expectedWater: 1.5, expectedMood: .good),
+            WaterMoodClash(cloudWater: 0.5, cloudMood: nil, expectedWater: 0.5, expectedMood: .good),
+            WaterMoodClash(cloudWater: nil, cloudMood: .sad, expectedWater: 1.5, expectedMood: .sad),
+            WaterMoodClash(cloudWater: 0.5, cloudMood: .sad, expectedWater: 0.5, expectedMood: .sad)
+        ]
+    )
+    func migrateToICloudDrive_fillsMissingWaterAndMood_onDateClash(clash: WaterMoodClash) throws {
         let breakfast = Meal(description: "Breakfast")
+        let lunch = Meal(description: "Lunch")
         let legacy = MockLocalDataSource()
         legacy.loadResult = try [recorded(DayData(date: dayStart, meals: [breakfast], water: 1.5, mood: .good))]
         let cloud = MockLocalDataSource()
-        cloud.loadResult = try [recorded(DayData(date: dayStart, water: 0.5, mood: .sad))]
+        cloud.loadResult = try [recorded(DayData(
+            date: dayStart,
+            meals: [lunch],
+            water: clash.cloudWater,
+            mood: clash.cloudMood
+        ))]
 
         makeMigration(legacy: legacy, cloud: cloud).migrateToICloudDrive()
 
-        let saved = try #require(cloud.saveCalledWith?.first?.dayData)
-        #expect(saved == DayData(date: dayStart, meals: [breakfast], water: 0.5, mood: .sad))
+        let expected = try recorded(DayData(
+            date: dayStart,
+            meals: [lunch, breakfast],
+            water: clash.expectedWater,
+            mood: clash.expectedMood
+        ))
+        #expect(cloud.saveCalledWith == [expected])
     }
+}
+
+/// iCloud's water and mood on a clashing day, against a legacy day with 1.5 L and a good mood.
+struct WaterMoodClash {
+    let cloudWater: Double?
+    let cloudMood: Mood?
+    let expectedWater: Double
+    let expectedMood: Mood
 }
