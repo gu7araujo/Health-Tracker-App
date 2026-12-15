@@ -61,7 +61,8 @@ allowed() {
 counts=""
 files="$(cd "$REPO" && for dir in HealthTracker*/; do
   dir="${dir%/}"
-  case "$dir" in *.xcodeproj) continue ;; esac
+  # Not `case`: bash 3.2 (macOS) can't parse its `)` inside $( ).
+  if [[ "$dir" == *.xcodeproj ]]; then continue; fi
   if [ -d "$dir" ]; then find "$dir" -name '*.swift'; fi
 done | LC_ALL=C sort)"
 while IFS= read -r path; do
