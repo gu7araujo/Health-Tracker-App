@@ -874,10 +874,11 @@ struct DayDataTests {
 
     @Test("Water at exactly 1.8 L is not moderate, so a day with no meals falls back to poor")
     func status_isPoorFallback_whenNoMealsAndWaterAtOptimalThreshold() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.water = 1.8
-        dayData.addWorkout(Workout(description: "Run", duration: Workout.Duration(minutes: 30)))
-        dayData.mood = .good
+        let dayData = TestDataBuilder.makeDayData(
+            workouts: [Workout(description: "Run", duration: Workout.Duration(minutes: 30))],
+            water: 1.8,
+            mood: .good
+        )
 
         #expect(dayData.status == .poor)
     }
@@ -917,17 +918,16 @@ struct DayDataTests {
     }
 
     @Test func filledCategoriesCount_isTwo_withWorkoutsAndWater() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.addWorkout(Workout(description: "Walk", duration: Workout.Duration(minutes: 20)))
-        dayData.water = 2.0
+        let dayData = TestDataBuilder.makeDayData(
+            workouts: [Workout(description: "Walk", duration: Workout.Duration(minutes: 20))],
+            water: 2.0
+        )
         // Rated, not incomplete: a 20-minute workout makes it moderate
         #expect(dayData.status == .moderate)
     }
 
     @Test func filledCategoriesCount_isTwo_withMoodAndWater() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.mood = .neutral
-        dayData.water = 2.0
+        let dayData = TestDataBuilder.makeDayData(water: 2.0, mood: .neutral)
         // Rated, not incomplete: a neutral mood makes it moderate
         #expect(dayData.status == .moderate)
     }

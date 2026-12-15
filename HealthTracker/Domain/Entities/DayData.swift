@@ -150,7 +150,8 @@ struct DayData: Codable, Equatable, Identifiable {
 
         // Collect reasons for moderate or poor status
         let reasons = [mealReasonKey, waterReasonKey, workoutReasonKey, moodReasonKey]
-            .compactMap { $0.map { NSLocalizedString($0, comment: "") } }
+            .compactMap(\.self)
+            .map { NSLocalizedString($0, comment: "") }
 
         // Build final explanation
         let header = currentStatus == .moderate
