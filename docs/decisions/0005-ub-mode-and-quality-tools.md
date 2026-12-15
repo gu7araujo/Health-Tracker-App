@@ -9,7 +9,7 @@ On 2026-12-14 the user asked how Robert C. Martin's [ub-mode](https://github.com
 
 ## Background
 
-ub-mode was read at `unclebob/ub-mode@3da62bf` (2026-11-02), the tools at `crapper@fdd0c01`, `dryer@ad371d4` and `mutator@264dc96` (2026-11-25 and 26). Each tool's README says it supports Swift. Nothing below was measured on this codebase: the session that wrote this record ran on Linux without Xcode.
+ub-mode was read at `unclebob/ub-mode@3da62bf` (2026-11-02), the tools at `crapper@fdd0c01`, `dryer@ad371d4` and `mutator@264dc96` (2026-11-25 and 26). Each tool's README says it supports Swift. The session that wrote this record ran on Linux without Xcode, so only the parts below that need no Xcode were measured (**Trial so far**).
 
 ### Each idea against the repo
 
@@ -39,14 +39,22 @@ ub-mode was read at `unclebob/ub-mode@3da62bf` (2026-11-02), the tools at `crapp
 - **A test with no assertion** passes whatever the code returns. 441 `@Test` functions were scanned on 2026-12-14 (`scripts/fitness/tests-assert.sh`); 6 assert nothing, all logger smoke tests that 0004 already explained.
 - **A silenced diagnostic** hides what the compiler or a linter found. The root `AGENTS.md` made a new `swiftlint:disable` or `periphery:ignore` the user's call, but nothing checked it. On 2026-12-14 the sources held 15 silencers in 12 files (`scripts/fitness/compiler-silencers.sh`).
 
+### Trial so far
+
+On 2026-12-15 the user asked to try the three tools. Two runs needed no Xcode, on Linux, on `HealthTracker/` at `2c33821`. Both tools install `tree-sitter-language-pack` unpinned, and its 2.x release breaks them (no `download`); they ran with `tree-sitter-language-pack==1.29.0`.
+
+- **dryer** (default threshold 0.82) reported 11 pairs. Three are worth one shared helper each: `DataMigration` `migrateMealItems` and `migrateWorkoutIntensities`, `MainViewModel` `deleteMeal` and `deleteWorkout`, and the `perform()` of `AddMealIntent` and `AddWorkoutIntent`. The other eight are enum `switch` tables and `Codable` bodies, alike by shape only: as a gate it would need a list of accepted pairs.
+- **crapper `--no-coverage`** (complexity only) scored 242 functions. Two are over SwiftLint's warning of 8: `DayData.statusExplanation` (17) and `MainView.body` (9). Both are computed properties, which SwiftLint's `cyclomatic_complexity` doesn't measure, so the gate has never seen the most complex code in the app. crapper also counts `&&`, `||`, `??` and optional chaining, which SwiftLint doesn't.
+- **Not run:** crapper with coverage and mutator both need the unit tests' coverage or `xcodebuild test`, so a Mac.
+
 ## Decision
 
 - **Adopted:** the `ub-mode` skill, an adapted copy of upstream that points each rule at the repo doc, skill or check that holds it, and holds the rules no doc had.
 - **Adopted:** `scripts/fitness/tests-assert.sh` and `scripts/fitness/compiler-silencers.sh`, each with an exceptions list holding today's cases. Adding an entry is the user's call.
-- **Proposed, for the user to decide:** a report-only trial of the three tools, outside the gate. Until the user accepts this record, no agent downloads, builds or runs them; when the trial runs, pin each tool by commit and checksum, as `actionlint` is pinned in `ci.yml`.
+- **Proposed, for the user to decide:** a report-only trial of the three tools, outside the gate. Agents run them only when the user asks; pin each tool by commit and checksum, as `actionlint` is pinned in `ci.yml`, and `tree-sitter-language-pack` at 1.29.0 (**Trial so far**).
   1. **crapper** on the Mac after `scripts/quality --fast`, reading the gate's unit-test coverage: `mkdir -p target/coverage/swift && cp build/unit-coverage.json target/coverage/swift/xccov.json`, then `./crapper --use-existing-coverage HealthTracker` from the repo root. Compare its worst scores with SwiftLint's complexity warnings, then delete `target/`, which `.gitignore` doesn't cover.
-  2. **dryer** on `HealthTracker/`. It needs no Xcode, so it could also run in the Linux `lint` job.
-  3. **mutator** on `HealthTracker/Domain/Entities/DayData.swift` only, and compare its survivors with Muter's in 0004 (7 survivors, all logger calls).
+  2. **dryer** on `HealthTracker/`. It needs no Xcode, so it could also run in the Linux `lint` job. Ran on 2026-12-15 (**Trial so far**).
+  3. **mutator** on `HealthTracker/Domain/Entities/DayData.swift` only, with `../crapper` beside it, `--xcode-scheme HealthTracker`, a Simulator `--xcode-destination`, `--max-workers 1` and a `--test-command` that adds `-only-testing:HealthTrackerTests/DayDataTests`, and compare its survivors with Muter's in 0004 (7 survivors, all logger calls).
 
   If the trial finds what the gate misses, a later record decides thresholds and where each tool runs, with its version pinned in `scripts/tool-versions.env`.
 
