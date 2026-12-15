@@ -120,9 +120,10 @@ struct DataMigration {
             if let index = days.firstIndex(where: {
                 Calendar.current.isDate($0.dayData.date, inSameDayAs: legacyDay.dayData.date)
             }) {
-                let merged = Self.merging(legacyDay.dayData, into: days[index].dayData)
-                guard merged != days[index].dayData, let recorded = RecordedDayData(merged) else { continue }
-                days[index] = recorded
+                // Never nil: the merge only adds to a day that is already recorded
+                guard let merged = RecordedDayData(Self.merging(legacyDay.dayData, into: days[index].dayData)),
+                      merged != days[index] else { continue }
+                days[index] = merged
             } else {
                 days.append(legacyDay)
             }

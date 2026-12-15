@@ -17,17 +17,21 @@ extension DataMigrationTests {
         Calendar.current.startOfDay(for: TestDataBuilder.fixedDate)
     }
 
+    private func recorded(_ day: DayData) throws -> RecordedDayData {
+        try #require(RecordedDayData(day))
+    }
+
     /// The same entries as `day`, an hour later on the same calendar day: what a retried migration
     /// finds when its earlier save did write.
     private func sameEntries(as day: RecordedDayData) throws -> RecordedDayData {
         let data = day.dayData
-        return try #require(RecordedDayData(DayData(
+        return try recorded(DayData(
             date: data.date.addingTimeInterval(3600),
             meals: data.meals,
             workouts: data.workouts,
             water: data.water,
             mood: data.mood
-        )))
+        ))
     }
 
     @Test("Legacy days merge into the days already in iCloud, and a clashing day iCloud already holds adds nothing")
@@ -121,13 +125,13 @@ extension DataMigrationTests {
         let run = Workout(description: "Run")
         let walk = Workout(description: "Walk")
         let legacy = MockLocalDataSource()
-        legacy.loadResult = try [#require(RecordedDayData(DayData(
+        legacy.loadResult = try [recorded(DayData(
             date: dayStart.addingTimeInterval(3600),
             meals: [breakfast, lunch],
             workouts: [run]
-        )))]
+        ))]
         let cloud = MockLocalDataSource()
-        cloud.loadResult = try [#require(RecordedDayData(DayData(date: dayStart, meals: [lunch], workouts: [walk])))]
+        cloud.loadResult = try [recorded(DayData(date: dayStart, meals: [lunch], workouts: [walk]))]
         let flags = MockMigrationFlagStore()
 
         makeMigration(legacy: legacy, cloud: cloud, flags: flags).migrateToICloudDrive()
@@ -143,9 +147,9 @@ extension DataMigrationTests {
     func migrateToICloudDrive_fillsWaterAndMood_onDateClash() throws {
         let lunch = Meal(description: "Lunch")
         let legacy = MockLocalDataSource()
-        legacy.loadResult = try [#require(RecordedDayData(DayData(date: dayStart, water: 1.5, mood: .good)))]
+        legacy.loadResult = try [recorded(DayData(date: dayStart, water: 1.5, mood: .good))]
         let cloud = MockLocalDataSource()
-        cloud.loadResult = try [#require(RecordedDayData(DayData(date: dayStart, meals: [lunch])))]
+        cloud.loadResult = try [recorded(DayData(date: dayStart, meals: [lunch]))]
 
         makeMigration(legacy: legacy, cloud: cloud).migrateToICloudDrive()
 
@@ -157,14 +161,9 @@ extension DataMigrationTests {
     func migrateToICloudDrive_keepsCloudWaterAndMood_onDateClash() throws {
         let breakfast = Meal(description: "Breakfast")
         let legacy = MockLocalDataSource()
-        legacy.loadResult = try [#require(RecordedDayData(DayData(
-            date: dayStart,
-            meals: [breakfast],
-            water: 1.5,
-            mood: .good
-        )))]
+        legacy.loadResult = try [recorded(DayData(date: dayStart, meals: [breakfast], water: 1.5, mood: .good))]
         let cloud = MockLocalDataSource()
-        cloud.loadResult = try [#require(RecordedDayData(DayData(date: dayStart, water: 0.5, mood: .sad)))]
+        cloud.loadResult = try [recorded(DayData(date: dayStart, water: 0.5, mood: .sad))]
 
         makeMigration(legacy: legacy, cloud: cloud).migrateToICloudDrive()
 
