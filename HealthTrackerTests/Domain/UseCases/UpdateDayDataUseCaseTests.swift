@@ -48,6 +48,20 @@ struct UpdateDayDataUseCaseTests {
         #expect(mockRepository.saveCalledWithDays == [changed, other])
     }
 
+    @Test func execute_laterTimeOnStoredDay_replacesThatDay() throws {
+        let (useCase, mockRepository) = createUseCase()
+        let startOfDay = Calendar.current.startOfDay(for: TestDataBuilder.fixedDate)
+        let morning = try #require(Calendar.current.date(byAdding: .hour, value: 8, to: startOfDay))
+        let evening = try #require(Calendar.current.date(byAdding: .hour, value: 20, to: startOfDay))
+        let stored = try #require(RecordedDayData(DayData(date: morning, water: 1.0)))
+        mockRepository.loadAllDaysResult = [stored]
+
+        useCase.execute(for: evening) { $0.mood = .good }
+
+        let changed = try #require(RecordedDayData(DayData(date: morning, water: 1.0, mood: .good)))
+        #expect(mockRepository.saveCalledWithDays == [changed])
+    }
+
     @Test func execute_returnsDayBeforeAndAfterChange() throws {
         let (useCase, mockRepository) = createUseCase()
         let stored = try #require(RecordedDayData(DayData(date: TestDataBuilder.fixedDate, water: 1.0)))
