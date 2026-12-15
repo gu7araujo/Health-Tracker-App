@@ -21,6 +21,8 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     private let logger: LoggerProtocol
     private let directoryOverride: URL?
     private let fileManager: FileManager
+    /// Where the file lives while iCloud is unavailable.
+    private let localDirectory: URL
     /// Set when the last load could not read the data file (a read error, or a coordination
     /// error before the read), so it returned no days and a save could replace the whole history.
     private var lastLoadCouldNotRead = false
@@ -28,11 +30,13 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     init(
         logger: LoggerProtocol = LoggerFactory.dataLogger(category: "Storage.iCloud"),
         directoryOverride: URL? = nil,
-        fileManager: FileManager = .default
+        fileManager: FileManager = .default,
+        localDirectory: URL = .documentsDirectory
     ) {
         self.logger = logger
         self.directoryOverride = directoryOverride
         self.fileManager = fileManager
+        self.localDirectory = localDirectory
     }
 
     /// Resolves the file URL: iCloud Documents if available, local Documents otherwise.
@@ -49,7 +53,7 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
         }
 
         // Fallback: local Documents directory
-        return URL.documentsDirectory.appendingPathComponent(fileName)
+        return localDirectory.appendingPathComponent(fileName)
     }
 
     /// Loads all stored day data from the JSON file.

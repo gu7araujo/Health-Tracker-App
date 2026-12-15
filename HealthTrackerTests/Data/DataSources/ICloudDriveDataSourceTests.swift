@@ -264,11 +264,11 @@ extension ICloudDriveDataSourceTests {
     }
 }
 
-/// File manager that reports `containerURL` as the iCloud ubiquity container.
+/// File manager that reports `containerURL` as the iCloud ubiquity container; `nil` means iCloud is unavailable.
 private final nonisolated class UbiquityFileManager: FileManager {
-    let containerURL: URL
+    let containerURL: URL?
 
-    init(containerURL: URL) {
+    init(containerURL: URL?) {
         self.containerURL = containerURL
         super.init()
     }
@@ -308,6 +308,30 @@ extension ICloudDriveDataSourceTests {
         )
 
         #expect(dataSource.load() == [day])
+    }
+}
+
+// MARK: - Days saved without iCloud (#278)
+
+extension ICloudDriveDataSourceTests {
+    @Test func load_bringsInDaysSavedWhileICloudWasUnavailable() throws {
+        let container = try makeTempDirectory()
+        let local = try makeTempDirectory()
+        defer {
+            try? FileManager.default.removeItem(at: container)
+            try? FileManager.default.removeItem(at: local)
+        }
+        let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
+        let withoutICloud = ICloudDriveDataSource(
+            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: nil), localDirectory: local
+        )
+        try #require(withoutICloud.save([day]))
+
+        let withICloud = ICloudDriveDataSource(
+            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: container), localDirectory: local
+        )
+
+        #expect(withICloud.load() == [day])
     }
 }
 
