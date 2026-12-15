@@ -9,6 +9,24 @@ import Foundation
 @testable import HealthTracker
 import Testing
 
+/// File manager that reports `containerURL` as the iCloud ubiquity container on the first ask only, as if
+/// iCloud turned off right after.
+private final nonisolated class ICloudOnceFileManager: FileManager {
+    let containerURL: URL
+    /// Only the main-actor test touches it.
+    private nonisolated(unsafe) var asked = false
+
+    init(containerURL: URL) {
+        self.containerURL = containerURL
+        super.init()
+    }
+
+    override func url(forUbiquityContainerIdentifier _: String?) -> URL? {
+        defer { asked = true }
+        return asked ? nil : containerURL
+    }
+}
+
 extension ICloudDriveDataSourceTests {
     /// Runs `body` with two temp directories, the ubiquity container and the local Documents, then removes them.
     private func withContainerAndLocal(_ body: (_ container: URL, _ local: URL) throws -> Void) throws {
@@ -40,6 +58,15 @@ extension ICloudDriveDataSourceTests {
         directory.appendingPathComponent("HealthTrackerData.json")
     }
 
+    /// The bytes of every `HealthTrackerData.local-*.json` file in `directory`: local files set aside.
+    private func setAsideFiles(in directory: URL) throws -> Set<Data> {
+        try Set(
+            FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+                .filter { $0.lastPathComponent.hasPrefix("HealthTrackerData.local-") }
+                .map { try Data(contentsOf: $0) }
+        )
+    }
+
     @Test func load_bringsInDaysSavedWhileICloudWasUnavailable() throws {
         try withContainerAndLocal { container, local in
             let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
@@ -49,17 +76,19 @@ extension ICloudDriveDataSourceTests {
         }
     }
 
-    @Test func load_movesLocalDaysIntoICloudFileAndRemovesLocalFile() throws {
+    @Test func load_movesLocalDaysIntoICloudFileAndSetsLocalFileAside() throws {
         try withContainerAndLocal { container, local in
             let cloudDay = try #require(TestDataBuilder.makeRecordedOptimalDay())
             let localDay = try #require(TestDataBuilder.makeRecordedPoorDay(date: TestDataBuilder.fixedDatePlusOne))
             try #require(makeDataSource(container: container, local: local).save([cloudDay]))
             try #require(makeDataSource(container: nil, local: local).save([localDay]))
+            let localBytes = try Data(contentsOf: dataFile(in: local))
 
             _ = makeDataSource(container: container, local: local).load()
 
             #expect(daysInFile(in: container.appendingPathComponent("Documents")) == [cloudDay, localDay])
             #expect(!FileManager.default.fileExists(atPath: dataFile(in: local).path))
+            #expect(try setAsideFiles(in: local) == [localBytes])
         }
     }
 
@@ -70,6 +99,7 @@ extension ICloudDriveDataSourceTests {
             let localDay = try #require(TestDataBuilder.makeRecordedPoorDay())
             try #require(makeDataSource(container: container, local: local).save([cloudDay]))
             try #require(makeDataSource(container: nil, local: local).save([localDay]))
+            let localBytes = try Data(contentsOf: dataFile(in: local))
 
             let days = makeDataSource(container: container, local: local).load()
 
@@ -78,6 +108,33 @@ extension ICloudDriveDataSourceTests {
             #expect(day.dayData.water == 2.0)
             #expect(day.dayData.mood == .good)
             #expect(day.dayData.meals.count == 5)
+            // The local water and mood the clash dropped survive in the file set aside
+            #expect(try setAsideFiles(in: local) == [localBytes])
+        }
+    }
+
+    @Test func load_withoutICloud_keepsTheLocalFile() throws {
+        try withContainerAndLocal { _, local in
+            let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
+            let dataSource = makeDataSource(container: nil, local: local)
+            try #require(dataSource.save([day]))
+
+            #expect(dataSource.load() == [day])
+            #expect(FileManager.default.fileExists(atPath: dataFile(in: local).path))
+        }
+    }
+
+    @Test func load_savesToTheICloudFileItRead_whenICloudTurnsOffDuringTheLoad() throws {
+        try withContainerAndLocal { container, local in
+            let localDay = try #require(TestDataBuilder.makeRecordedOptimalDay())
+            try #require(makeDataSource(container: nil, local: local).save([localDay]))
+            let dataSource = ICloudDriveDataSource(
+                logger: MockLogger(), fileManager: ICloudOnceFileManager(containerURL: container), localDirectory: local
+            )
+
+            _ = dataSource.load()
+
+            #expect(daysInFile(in: container.appendingPathComponent("Documents")) == [localDay])
         }
     }
 
@@ -93,49 +150,27 @@ extension ICloudDriveDataSourceTests {
         }
     }
 
-    @Test func load_withoutICloud_keepsTheLocalFile() throws {
-        try withContainerAndLocal { _, local in
-            let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
-            let dataSource = makeDataSource(container: nil, local: local)
-            try #require(dataSource.save([day]))
-
-            #expect(dataSource.load() == [day])
-            #expect(FileManager.default.fileExists(atPath: dataFile(in: local).path))
-        }
-    }
-
-    @Test(arguments: [LossyDataFile.oneUndecodableDay, .newerVersionKey, .outOfRangeDuration])
-    func load_keepsCopyOfLocalFile_whenItHoldsDataASaveWouldLose(file: LossyDataFile) throws {
+    @Test(arguments: LossyDataFile.allCases)
+    func load_setsAsideLocalFileItCannotFullyRead(file: LossyDataFile) throws {
         try withContainerAndLocal { container, local in
             let bytes = try write(file, keeping: TestDataBuilder.makeOptimalDay(), in: local)
             let localDays = daysInFile(in: local)
-            try #require(!localDays.isEmpty)
 
             #expect(makeDataSource(container: container, local: local).load() == localDays)
-            #expect(try unreadableCopies(in: local) == [bytes])
+            #expect(try setAsideFiles(in: local) == [bytes])
             #expect(!FileManager.default.fileExists(atPath: dataFile(in: local).path))
         }
     }
 
-    @Test func load_keepsLocalFile_whenItsCopyFails() throws {
+    @Test func load_keepsLocalFile_whenItCannotBeSetAside() throws {
         try withContainerAndLocal { container, local in
-            let bytes = try write(.newerVersionKey, keeping: TestDataBuilder.makeOptimalDay(), in: local)
-            // A read-only local directory takes no copy, so the file it would lose data from stays
+            let localDay = try #require(TestDataBuilder.makeRecordedOptimalDay())
+            try #require(makeDataSource(container: nil, local: local).save([localDay]))
+            // A read-only local directory can't take the renamed file
             try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: local.path)
 
-            _ = makeDataSource(container: container, local: local).load()
-
-            #expect(try Data(contentsOf: dataFile(in: local)) == bytes)
-        }
-    }
-
-    @Test func load_movesUndecodableLocalFileAsideToACopy() throws {
-        try withContainerAndLocal { container, local in
-            let bytes = try write(.invalidJSON, keeping: TestDataBuilder.makeOptimalDay(), in: local)
-
-            #expect(makeDataSource(container: container, local: local).load().isEmpty)
-            #expect(try unreadableCopies(in: local) == [bytes])
-            #expect(!FileManager.default.fileExists(atPath: dataFile(in: local).path))
+            #expect(makeDataSource(container: container, local: local).load() == [localDay])
+            #expect(daysInFile(in: local) == [localDay])
         }
     }
 

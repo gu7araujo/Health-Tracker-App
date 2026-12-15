@@ -107,15 +107,15 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
         guard !lastLoadCouldNotRead, directoryOverride == nil, url != localFileURL else {
             return result
         }
-        return bringingInLocalDays(to: result)
+        return bringingInLocalDays(to: result, in: url)
     }
 
-    /// Merges the days saved to the local file while iCloud was unavailable into the iCloud file, as
-    /// `DataMigration.merging` does: on a date clash iCloud's day wins. Removes the local file once the
-    /// save writes, after copying it if a save would lose some of it (a file that doesn't decode adds no
-    /// days, and is copied aside); until then each load tries again.
+    /// Merges the days saved to the local file while iCloud was unavailable into the iCloud file at
+    /// `iCloudURL`, as `DataMigration.merging` does: on a date clash iCloud's day wins. Once the save
+    /// writes, moves the local file aside to `HealthTrackerData.local-<hash>.json`, which no load reads,
+    /// so what the merge dropped survives and nothing merges twice; until then each load tries again.
     /// - Returns: `cloudDays` with the local days merged in, or `cloudDays` alone when the save doesn't write.
-    private func bringingInLocalDays(to cloudDays: [RecordedDayData]) -> [RecordedDayData] {
+    private func bringingInLocalDays(to cloudDays: [RecordedDayData], in iCloudURL: URL) -> [RecordedDayData] {
         let localURL = localFileURL
         guard fileManager.fileExists(atPath: localURL.path) else {
             return cloudDays
@@ -131,19 +131,31 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
             .compactMap(RecordedDayData.init) ?? []
 
         let (days, addedCount) = DataMigration.merging(localDays, into: cloudDays)
-        guard addedCount == 0 || save(days) else {
+        guard addedCount == 0 || save(days, to: iCloudURL) else {
             // Not the merged days: an edit to them would come back on the retry, from the local file
             logger.error("Kept the local data file: the iCloud save didn't write; will retry on the next load")
             return cloudDays
         }
+        let asideURL = localDirectory.appendingPathComponent(Self.copyName("local", of: data))
         do {
-            try keepCopyIfNotFullyReadable(at: localURL)
-            try fileManager.removeItem(at: localURL)
+            // Same bytes already set aside by an earlier load: this copy adds nothing
+            if fileManager.fileExists(atPath: asideURL.path) {
+                try fileManager.removeItem(at: localURL)
+            } else {
+                try fileManager.moveItem(at: localURL, to: asideURL)
+            }
             logger.info("Moved \(addedCount) day(s) from the local data file to iCloud")
         } catch {
             logger.error("Kept the local data file: \(error.localizedDescription)")
         }
         return days
+    }
+
+    /// `HealthTrackerData.<kind>-<hash>.json`, named from `data`'s bytes so copies of different files
+    /// never overwrite each other.
+    private static func copyName(_ kind: String, of data: Data) -> String {
+        let hash = SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
+        return "HealthTrackerData.\(kind)-\(hash).json"
     }
 
     /// Before the data file at `url` is replaced, copies it to `HealthTrackerData.unreadable-<hash>.json`
@@ -159,9 +171,7 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
             return
         }
 
-        let hash = SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
-        let copyURL = url.deletingLastPathComponent()
-            .appendingPathComponent("HealthTrackerData.unreadable-\(hash).json")
+        let copyURL = url.deletingLastPathComponent().appendingPathComponent(Self.copyName("unreadable", of: data))
         guard fileManager.createFile(atPath: copyURL.path, contents: data) else {
             throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: copyURL.path])
         }
@@ -176,12 +186,16 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     /// - Returns: Whether it wrote the file.
     @discardableResult
     func save(_ days: [RecordedDayData]) -> Bool {
+        save(days, to: fileURL)
+    }
+
+    /// `save(_:)` to the data file at `url`.
+    private func save(_ days: [RecordedDayData], to url: URL) -> Bool {
         logger.debug("Saving \(days.count) days to iCloud Drive")
         guard !lastLoadCouldNotRead else {
             logger.error("Skipped save: the last load could not read the data file")
             return false
         }
-        let url = fileURL
         var coordinatorError: NSError?
         var wrote = false
 
