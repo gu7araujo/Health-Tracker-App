@@ -25,12 +25,4 @@ final class SaveDayDataUseCase {
         logger.debug("Saving \(days.count) days of data")
         return repository.save(days: days)
     }
-
-    /// Saves or updates a single day's data.
-    /// - Parameter dayData: The `RecordedDayData` to save or update.
-    func execute(dayData: RecordedDayData) {
-        logger.debug("Saving day data for date: \(dayData.dayData.date)")
-        repository.saveDayData(dayData)
-        logger.info("Day data saved successfully for date: \(dayData.dayData.date)")
-    }
 }
