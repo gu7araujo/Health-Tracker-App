@@ -928,7 +928,7 @@ struct DayDataTests {
 
     @Test func filledCategoriesCount_isTwo_withMoodAndWater() {
         let dayData = TestDataBuilder.makeDayData(water: 2.0, mood: .neutral)
-        // Rated, not incomplete: a neutral mood makes it moderate
+        // Rated, not incomplete: no workout time makes it moderate
         #expect(dayData.status == .moderate)
     }
 

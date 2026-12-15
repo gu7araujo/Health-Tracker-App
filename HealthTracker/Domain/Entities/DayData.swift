@@ -149,9 +149,7 @@ struct DayData: Codable, Equatable, Identifiable {
         }
 
         // Collect reasons for moderate or poor status
-        let reasons = [mealReasonKey, waterReasonKey, workoutReasonKey, moodReasonKey]
-            .compactMap(\.self)
-            .map { NSLocalizedString($0, comment: "") }
+        let reasons = [mealReason, waterReason, workoutReason, moodReason].compactMap(\.self)
 
         // Build final explanation
         let header = currentStatus == .moderate
@@ -167,30 +165,31 @@ struct DayData: Codable, Equatable, Identifiable {
 
     // MARK: - Status Reasons
 
-    private var mealReasonKey: String? {
+    private var mealReason: String? {
         let mediumMealCount = meals.count(where: { $0.quantity == .medium })
         if mediumMealCount >= 3 || meals.contains(where: { $0.quantity == .large }) {
-            return "day_status_reason.meals_multiple_medium"
+            return NSLocalizedString("day_status_reason.meals_multiple_medium", comment: "")
         }
-        return mediumMealCount == 2 ? "day_status_reason.meals_two_medium" : nil
+        return mediumMealCount == 2 ? NSLocalizedString("day_status_reason.meals_two_medium", comment: "") : nil
     }
 
-    private var waterReasonKey: String? {
+    private var waterReason: String? {
         let waterAmount = water ?? 0
-        if waterAmount == 0 { return "day_status_reason.water_none" }
-        if waterAmount < 1.0 { return "day_status_reason.water_low" }
-        return waterAmount < 1.8 ? "day_status_reason.water_moderate" : nil
+        if waterAmount == 0 { return NSLocalizedString("day_status_reason.water_none", comment: "") }
+        if waterAmount < 1.0 { return NSLocalizedString("day_status_reason.water_low", comment: "") }
+        return waterAmount < 1.8 ? NSLocalizedString("day_status_reason.water_moderate", comment: "") : nil
     }
 
-    private var workoutReasonKey: String? {
-        if totalWorkoutDuration == 0 { return "day_status_reason.workout_none" }
-        return totalWorkoutDuration < 30 ? "day_status_reason.workout_insufficient" : nil
+    private var workoutReason: String? {
+        if totalWorkoutDuration == 0 { return NSLocalizedString("day_status_reason.workout_none", comment: "") }
+        guard totalWorkoutDuration < 30 else { return nil }
+        return NSLocalizedString("day_status_reason.workout_insufficient", comment: "")
     }
 
-    private var moodReasonKey: String? {
+    private var moodReason: String? {
         switch mood {
-        case .neutral: "day_status_reason.mood_neutral"
-        case .sad: "day_status_reason.mood_sad"
+        case .neutral: NSLocalizedString("day_status_reason.mood_neutral", comment: "")
+        case .sad: NSLocalizedString("day_status_reason.mood_sad", comment: "")
         default: nil
         }
     }

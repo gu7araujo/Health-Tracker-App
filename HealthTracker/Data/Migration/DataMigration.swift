@@ -218,7 +218,7 @@ struct DataMigration {
             logger.debug("\(migration) migration already completed, skipping")
             return
         }
-        logger.debug("Starting \(migration) migration...")
+        logger.debug("Starting \(migration.lowercased()) migration...")
         reSave(cloudSource.load(), with: format, markingDone: key)
     }
 
