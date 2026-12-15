@@ -76,6 +76,11 @@ The same day all three ran on the Mac at `9864a74` (its `HealthTracker/` matches
   - **mutator: worth it, on demand, for Domain.** It was the only tool that found what the gate misses: four untested cases in the status rule. A file takes over an hour, too slow for the gate. Run it when the status rule changes, once upstream fixes the three bugs above; until then it needs the local patch.
   - **crapper: not worth a pinned tool.** Its coverage half repeats xccov, and Presentation's 0% is the gate's known choice. Its one new fact is complexity inside computed properties (`statusExplanation`, `MainView.body`), and this record now holds it.
   - **dryer: not worth a pinned tool.** Three of its 11 pairs are worth a helper. Once those are merged, the other eight are shape-only noise that a gate would need an exceptions list for.
+- **Decided by the user on 2026-12-15:** no tool joins `scripts/quality`, CI or `scripts/tool-versions.env`. The user keeps local clones of mutator and dryer in `~/Developer/`, beside the repo clone, and runs them against this codebase now and then. crapper sits beside them only because mutator imports it from `../crapper`.
+  - Clones: `mutator` on a local branch `local/xcode-fixes` (`264dc96` plus the two worker fixes in **Trial so far**, reported upstream as [unclebob/mutator#60](https://github.com/unclebob/mutator/issues/60) and [#61](https://github.com/unclebob/mutator/issues/61)), `dryer` at `ad371d4`, `crapper` at `fdd0c01`. Each has a `.venv` on Homebrew's `python@3.12` with `tree-sitter-language-pack==1.29.0`.
+  - dryer: `~/Developer/dryer/dryer HealthTracker` from the repo root.
+  - mutator: `~/Developer/mutator/mutator` with the options in step 3 above plus `--no-coverage`, one file at a time.
+  - Both write `.metrics/`, and mutator writes `target/`. `.gitignore` covers neither: delete them after a run.
 
 ## Why
 
@@ -93,6 +98,6 @@ The same day all three ran on the Mac at `9864a74` (its `HealthTracker/` matches
 
 ## Revisit when
 
-- Upstream mutator fixes the three bugs in **Trial so far**: pin it and add an on-demand run for Domain.
+- Upstream mutator fixes unclebob/mutator#60 and #61: rebase or drop `local/xcode-fixes`.
 - A bug ships in a function whose file passed the coverage minimum (0004's condition for C.R.A.P.).
 - Upstream ub-mode changes: update the skill by the `managing-skills` three-way merge.
