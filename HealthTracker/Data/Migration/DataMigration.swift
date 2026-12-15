@@ -95,7 +95,8 @@ struct DataMigration {
     /// Migrates existing data from UserDefaults to iCloud Drive if not already done.
     /// - Safe to call multiple times; once it completes, later calls do nothing.
     /// - Empty day entries are automatically filtered out during the load (via `RecordedDayData` parsing).
-    /// - Merges into the days already in iCloud; a legacy day whose date iCloud already holds is dropped.
+    /// - Merges into the days already in iCloud. On a date clash, iCloud's day gains the legacy day's
+    ///   meals and workouts whose ids it lacks, and its water or mood where it has none.
     /// - Cleans up old UserDefaults data only once iCloud holds every migrated day; otherwise retries next launch.
     /// - A legacy day that fails to decode is skipped, and the legacy store is kept so it isn't lost.
     func migrateToICloudDrive() {
@@ -111,11 +112,24 @@ struct DataMigration {
             return
         }
 
-        // Another device may already have written days to iCloud: keep them, and its copy wins a date clash
-        let cloudDays = cloudSource.load()
-        let legacyOnlyDays = existingData.filter { !Self.holdsDay(of: $0, in: cloudDays) }
-        if !legacyOnlyDays.isEmpty {
-            guard cloudSource.save(cloudDays + legacyOnlyDays) else {
+        // Another device, or this one after a failed earlier attempt, may already have written days to
+        // iCloud: keep them, and add only what the legacy store holds that they lack
+        var days = cloudSource.load()
+        var migratedCount = 0
+        for legacyDay in existingData {
+            if let index = days.firstIndex(where: {
+                Calendar.current.isDate($0.dayData.date, inSameDayAs: legacyDay.dayData.date)
+            }) {
+                let merged = Self.merging(legacyDay.dayData, into: days[index].dayData)
+                guard merged != days[index].dayData, let recorded = RecordedDayData(merged) else { continue }
+                days[index] = recorded
+            } else {
+                days.append(legacyDay)
+            }
+            migratedCount += 1
+        }
+        if migratedCount > 0 {
+            guard cloudSource.save(days) else {
                 logger.error("Kept the legacy store: the iCloud save didn't write; will retry next launch")
                 return
             }
@@ -129,11 +143,20 @@ struct DataMigration {
         }
         flags.markDone(Self.iCloudMigrationKey)
 
-        logger.info("Successfully migrated \(legacyOnlyDays.count) day(s) to iCloud Drive")
+        logger.info("Successfully migrated \(migratedCount) day(s) to iCloud Drive")
     }
 
-    private static func holdsDay(of day: RecordedDayData, in days: [RecordedDayData]) -> Bool {
-        days.contains { Calendar.current.isDate($0.dayData.date, inSameDayAs: day.dayData.date) }
+    /// iCloud's day plus the legacy day's meals and workouts whose ids it lacks, and the legacy water
+    /// or mood where iCloud's day has none.
+    private static func merging(_ legacy: DayData, into cloud: DayData) -> DayData {
+        var day = cloud
+        let mealIDs = Set(cloud.meals.map(\.id))
+        day.meals += legacy.meals.filter { !mealIDs.contains($0.id) }
+        let workoutIDs = Set(cloud.workouts.map(\.id))
+        day.workouts += legacy.workouts.filter { !workoutIDs.contains($0.id) }
+        day.water = cloud.water ?? legacy.water
+        day.mood = cloud.mood ?? legacy.mood
+        return day
     }
 
     /// Migrates workout durations from old format to new format on disk.
