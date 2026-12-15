@@ -142,6 +142,20 @@ extension DataMigrationTests {
         #expect(flags.clearLegacyStoreCalled)
     }
 
+    @Test("A date clash that adds only water and mood still saves the day")
+    func migrateToICloudDrive_savesWaterAndMoodOnly_onDateClash() throws {
+        let lunch = Meal(description: "Lunch")
+        let legacy = MockLocalDataSource()
+        legacy.loadResult = try [recorded(DayData(date: dayStart, water: 1.5, mood: .good))]
+        let cloud = MockLocalDataSource()
+        cloud.loadResult = try [recorded(DayData(date: dayStart, meals: [lunch]))]
+
+        makeMigration(legacy: legacy, cloud: cloud).migrateToICloudDrive()
+
+        let expected = try recorded(DayData(date: dayStart, meals: [lunch], water: 1.5, mood: .good))
+        #expect(cloud.saveCalledWith == [expected])
+    }
+
     @Test(
         "A date clash fills water and mood from the legacy day only where iCloud's day has none",
         arguments: [
