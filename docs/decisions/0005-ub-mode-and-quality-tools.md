@@ -45,7 +45,22 @@ On 2026-12-15 the user asked to try the three tools. Two runs needed no Xcode, o
 
 - **dryer** (default threshold 0.82) reported 11 pairs. Three are worth one shared helper each: `DataMigration` `migrateMealItems` and `migrateWorkoutIntensities`, `MainViewModel` `deleteMeal` and `deleteWorkout`, and the `perform()` of `AddMealIntent` and `AddWorkoutIntent`. The other eight are enum `switch` tables and `Codable` bodies, alike by shape only: as a gate it would need a list of accepted pairs.
 - **crapper `--no-coverage`** (complexity only) scored 242 functions. Two are over SwiftLint's warning of 8: `DayData.statusExplanation` (17) and `MainView.body` (9). Both are computed properties, which SwiftLint's `cyclomatic_complexity` doesn't measure, so the gate has never seen the most complex code in the app. crapper also counts `&&`, `||`, `??` and optional chaining, which SwiftLint doesn't.
-- **Not run:** crapper with coverage and mutator both need the unit tests' coverage or `xcodebuild test`, so a Mac.
+- **Not run on Linux:** crapper with coverage and mutator both need the unit tests' coverage or `xcodebuild test`, so a Mac.
+
+The same day all three ran on the Mac at `9864a74` (its `HealthTracker/` matches `2c33821`), after `scripts/quality --fast` passed 9 of 9 gates. The tools need Python 3.11 or later, and macOS ships 3.9, so Homebrew's `python@3.12` ran them.
+
+- **dryer** found the same 11 pairs in 0.9 seconds.
+- **crapper with coverage** scored 235 functions. Three score 30 or more, all at 0% coverage: `MainView.body` (90), `AddEditModal.navigationTitle` (30) and `CalendarStrip.loadPastWeeks` (30). 62 functions have no unit coverage, almost all in Presentation, which has no coverage minimum. `AddMealIntent.perform()` at 0% matches xccov's 0 of 7 lines, so crapper reads the coverage right. Domain and Data score low because the gate keeps them covered; `statusExplanation` scores 17 on complexity alone.
+- **mutator** on `DayData.swift` ran 112 mutants in 94 minutes. Tests killed 108 (96.4%). Four survived, each a missing test:
+  - line 104, `moving`: `< destination` to `<=`. No test moves an item to the offset equal to its own index.
+  - lines 207 and 208, `filledCategoriesCount`: counting workouts, or mood, as 0. No test has a day where workouts or mood is one of exactly two categories, which decides `.incomplete`.
+  - line 250, `meetsModerateCriteria`: `water < 1.8` to `<=`. No test puts water at exactly 1.8 L.
+
+  Muter's 7 survivors in 0004 were all logger calls. mutator doesn't delete statements, so it skips those, and its four are in the status rule, which 100% line coverage hid.
+- **mutator needed three fixes** on this project, made in a local copy:
+  1. Fed the gate's xccov file, it marks 61 of the 112 sites uncovered: xccov has no per-line regions. The run used `--no-coverage`.
+  2. It links `HealthTracker.icon` into its worker tree, and actool refuses a linked Icon Composer bundle. It copies `.xcassets` for that reason, not `.icon`.
+  3. It links the source files, and Xcode's synchronized folders don't compile a linked file (`Cannot find type`). The copy patched it to copy the `HealthTracker*` folders.
 
 ## Decision
 
@@ -57,6 +72,10 @@ On 2026-12-15 the user asked to try the three tools. Two runs needed no Xcode, o
   3. **mutator** on `HealthTracker/Domain/Entities/DayData.swift` only, with `../crapper` beside it, `--xcode-scheme HealthTracker`, a Simulator `--xcode-destination`, `--max-workers 1` and a `--test-command` that adds `-only-testing:HealthTrackerTests/DayDataTests`, and compare its survivors with Muter's in 0004 (7 survivors, all logger calls).
 
   If the trial finds what the gate misses, a later record decides thresholds and where each tool runs, with its version pinned in `scripts/tool-versions.env`.
+- **Proposed after the trial, for the user to decide:** none of the three joins `scripts/quality`.
+  - **mutator: worth it, on demand, for Domain.** It was the only tool that found what the gate misses: four untested cases in the status rule. A file takes over an hour, too slow for the gate. Run it when the status rule changes, once upstream fixes the three bugs above; until then it needs the local patch.
+  - **crapper: not worth a pinned tool.** Its coverage half repeats xccov, and Presentation's 0% is the gate's known choice. Its one new fact is complexity inside computed properties (`statusExplanation`, `MainView.body`), and this record now holds it.
+  - **dryer: not worth a pinned tool.** Three of its 11 pairs are worth a helper. Once those are merged, the other eight are shape-only noise that a gate would need an exceptions list for.
 
 ## Why
 
@@ -74,6 +93,6 @@ On 2026-12-15 the user asked to try the three tools. Two runs needed no Xcode, o
 
 ## Revisit when
 
-- The trial above has run: write the record that adopts or rejects each tool.
+- Upstream mutator fixes the three bugs in **Trial so far**: pin it and add an on-demand run for Domain.
 - A bug ships in a function whose file passed the coverage minimum (0004's condition for C.R.A.P.).
 - Upstream ub-mode changes: update the skill by the `managing-skills` three-way merge.
