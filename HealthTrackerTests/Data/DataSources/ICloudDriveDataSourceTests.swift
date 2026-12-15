@@ -265,7 +265,7 @@ extension ICloudDriveDataSourceTests {
 }
 
 /// File manager that reports `containerURL` as the iCloud ubiquity container; `nil` means iCloud is unavailable.
-private final nonisolated class UbiquityFileManager: FileManager {
+final nonisolated class UbiquityFileManager: FileManager {
     let containerURL: URL?
 
     init(containerURL: URL?) {
@@ -308,58 +308,5 @@ extension ICloudDriveDataSourceTests {
         )
 
         #expect(dataSource.load() == [day])
-    }
-}
-
-// MARK: - Days saved without iCloud (#278)
-
-extension ICloudDriveDataSourceTests {
-    @Test func load_bringsInDaysSavedWhileICloudWasUnavailable() throws {
-        let container = try makeTempDirectory()
-        let local = try makeTempDirectory()
-        defer {
-            try? FileManager.default.removeItem(at: container)
-            try? FileManager.default.removeItem(at: local)
-        }
-        let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
-        let withoutICloud = ICloudDriveDataSource(
-            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: nil), localDirectory: local
-        )
-        try #require(withoutICloud.save([day]))
-
-        let withICloud = ICloudDriveDataSource(
-            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: container), localDirectory: local
-        )
-
-        #expect(withICloud.load() == [day])
-    }
-}
-
-/// File manager whose `createDirectory` always fails.
-private final nonisolated class FailingCreateDirectoryFileManager: FileManager {
-    override func createDirectory(
-        at _: URL, withIntermediateDirectories _: Bool, attributes _: [FileAttributeKey: Any]? = nil
-    ) throws {
-        throw CocoaError(.fileWriteNoPermission)
-    }
-}
-
-// MARK: - Injected file manager
-
-extension ICloudDriveDataSourceTests {
-    @Test func save_usesInjectedFileManagerToCreateMissingDirectory() throws {
-        let directory = try makeTempDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let mockLogger = MockLogger()
-        let dataSource = ICloudDriveDataSource(
-            logger: mockLogger,
-            directoryOverride: directory.appendingPathComponent("Documents"),
-            fileManager: FailingCreateDirectoryFileManager()
-        )
-
-        try dataSource.save([#require(TestDataBuilder.makeRecordedOptimalDay())])
-
-        #expect(mockLogger.didLog(level: .error, containing: "Failed to save"))
-        #expect(!FileManager.default.fileExists(atPath: directory.appendingPathComponent("Documents").path))
     }
 }

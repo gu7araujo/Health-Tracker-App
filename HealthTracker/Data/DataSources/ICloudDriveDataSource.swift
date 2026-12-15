@@ -99,7 +99,45 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
             logger.error("File coordination error on read: \(coordinatorError.localizedDescription)")
         }
 
-        return result
+        guard !lastLoadCouldNotRead, directoryOverride == nil,
+              fileManager.url(forUbiquityContainerIdentifier: nil) != nil
+        else {
+            return result
+        }
+        return bringingInLocalDays(to: result)
+    }
+
+    /// Merges the days saved to the local file while iCloud was unavailable into the iCloud file, as
+    /// `DataMigration.merging` does: on a date clash iCloud's day wins. Removes the local file once the
+    /// save writes, after copying it if a save would lose some of it; until then each load tries again.
+    /// - Returns: `cloudDays` with the local days merged in.
+    private func bringingInLocalDays(to cloudDays: [RecordedDayData]) -> [RecordedDayData] {
+        let localURL = localDirectory.appendingPathComponent(fileName)
+        guard fileManager.fileExists(atPath: localURL.path) else {
+            return cloudDays
+        }
+        let localDays: [RecordedDayData]
+        do {
+            let data = try Data(contentsOf: localURL)
+            localDays = try DayDataContainer.decodeSkippingBadDays(from: data).days.compactMap(RecordedDayData.init)
+        } catch {
+            logger.error("Kept the local data file: could not read it: \(error.localizedDescription)")
+            return cloudDays
+        }
+
+        let (days, addedCount) = DataMigration.merging(localDays, into: cloudDays)
+        guard addedCount == 0 || save(days) else {
+            logger.error("Kept the local data file: the iCloud save didn't write; will retry on the next load")
+            return days
+        }
+        do {
+            try keepCopyIfNotFullyReadable(at: localURL)
+            try fileManager.removeItem(at: localURL)
+            logger.info("Moved \(addedCount) day(s) from the local data file to iCloud")
+        } catch {
+            logger.error("Kept the local data file: \(error.localizedDescription)")
+        }
+        return days
     }
 
     /// Before the data file at `url` is replaced, copies it to `HealthTrackerData.unreadable-<hash>.json`

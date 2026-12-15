@@ -114,21 +114,7 @@ struct DataMigration {
 
         // Another device, or this one after a failed earlier attempt, may already have written days to
         // iCloud: keep them, and add only what the legacy store holds that they lack
-        var days = cloudSource.load()
-        var migratedCount = 0
-        for legacyDay in existingData {
-            if let index = days.firstIndex(where: {
-                Calendar.current.isDate($0.dayData.date, inSameDayAs: legacyDay.dayData.date)
-            }) {
-                // Never nil: the merge only adds to a day that is already recorded
-                guard let merged = RecordedDayData(Self.merging(legacyDay.dayData, into: days[index].dayData)),
-                      merged != days[index] else { continue }
-                days[index] = merged
-            } else {
-                days.append(legacyDay)
-            }
-            migratedCount += 1
-        }
+        let (days, migratedCount) = Self.merging(existingData, into: cloudSource.load())
         if migratedCount > 0 {
             guard cloudSource.save(days) else {
                 logger.error("Kept the legacy store: the iCloud save didn't write; will retry next launch")
@@ -145,6 +131,30 @@ struct DataMigration {
         flags.markDone(Self.iCloudMigrationKey)
 
         logger.info("Successfully migrated \(migratedCount) day(s) to iCloud Drive")
+    }
+
+    /// `days` plus each of `incoming` on a date `days` lacks. On a date clash the day in `days` wins: it
+    /// gains the incoming day's meals and workouts whose ids it lacks, and its water or mood where it has none.
+    /// - Returns: The merged days, and how many incoming days added something.
+    static func merging(
+        _ incoming: [RecordedDayData], into days: [RecordedDayData]
+    ) -> (days: [RecordedDayData], addedCount: Int) {
+        var days = days
+        var addedCount = 0
+        for incomingDay in incoming {
+            if let index = days.firstIndex(where: {
+                Calendar.current.isDate($0.dayData.date, inSameDayAs: incomingDay.dayData.date)
+            }) {
+                // Never nil: the merge only adds to a day that is already recorded
+                guard let merged = RecordedDayData(merging(incomingDay.dayData, into: days[index].dayData)),
+                      merged != days[index] else { continue }
+                days[index] = merged
+            } else {
+                days.append(incomingDay)
+            }
+            addedCount += 1
+        }
+        return (days, addedCount)
     }
 
     /// iCloud's day plus the legacy day's meals and workouts whose ids it lacks, and the legacy water
