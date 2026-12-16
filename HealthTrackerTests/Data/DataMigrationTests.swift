@@ -377,7 +377,7 @@ extension DataMigrationTests {
 
         migration.run()
 
-        #expect(!flags.isDone(pendingKey))
+        try #require(!flags.isDone(pendingKey))
         #expect(cloud.saveCalledWith == nil)
 
         let days = try recordedDays()

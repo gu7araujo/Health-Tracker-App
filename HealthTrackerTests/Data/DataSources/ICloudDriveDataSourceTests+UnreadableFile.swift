@@ -185,6 +185,7 @@ extension ICloudDriveDataSourceTests {
         NSFileCoordinator.removeFilePresenter(presenter)
         try #require(days.isEmpty)
 
+        #expect(dataSource.lastLoadCouldNotRead)
         dataSource.save(days)
 
         #expect(try Data(contentsOf: dataFileURL) == originalBytes)
