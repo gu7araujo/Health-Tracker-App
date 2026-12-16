@@ -41,7 +41,7 @@ Closes #
 
 ## Threshold or rule changes
 
-<!-- Lowered thresholds, new scripts/coverage-exceptions.txt entries, swiftlint:disable comments, each with its justification. Otherwise leave "None". -->
+<!-- Lowered thresholds, new or raised entries in scripts/coverage-exceptions.txt or scripts/fitness/*-exceptions.txt, new silencers (swiftlint:disable, periphery:ignore and the others compiler-silencers.sh counts), each with its justification. Otherwise leave "None". -->
 
 None
 

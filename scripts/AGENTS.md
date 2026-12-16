@@ -14,7 +14,7 @@ The bash tooling behind the quality gate, the git hooks and CI. Each script's he
 - `tests/` — a `test-*.sh` per script or config it covers (fixtures in `tests/fixtures/`); `tests/run` picks up every `test-*.sh`. CI runs it in the macOS `test` job, `quality` does not, so run `scripts/tests/run` yourself after a script change.
 - `tool-versions.env` — pinned tool and Xcode versions, the iPhone model `lib/simulator.sh` clones for tests, and the iOS runtime build CI's `--full` downloads (`IOS_RUNTIME_BUILD`, bumped with `XCODE_VERSION`).
 - `quality-thresholds.env` — coverage thresholds and ratchets; lowering one is the user's call.
-- `coverage-exceptions.txt`, `fitness/test-mirror-exceptions.txt` — exemption lists; editing either is the user's call.
+- `coverage-exceptions.txt`, `fitness/*-exceptions.txt` — exemption lists; editing any of them is the user's call.
 
 ## Guardrail tests' threat model
 
