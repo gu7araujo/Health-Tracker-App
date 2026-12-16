@@ -18,7 +18,7 @@
   # since the pinned sha, then replace the sha (and the version in its comment). Take the new sha from the
   # upstream default branch or a release tag: GitHub also serves a fork's commits under the parent repo.
   marketplaces=(
-    AvdLee/Swift-Concurrency-Agent-Skill#3b1580d8398e0b5408b3bf0bada0e941a1cfc642 # 2.3.1
+    AvdLee/Swift-Concurrency-Agent-Skill#73194a07a3f1ae43bcd0a2c985a9c49c0a8d371f # 2.4.0
     AvdLee/Swift-Testing-Agent-Skill#798e9b1a2bcac164d4f0c781908199e754f0bab6     # 1.2.0
   )
   plugins=(swift-concurrency@swift-concurrency-agent-skill swift-testing-expert@swift-testing-agent-skill)
