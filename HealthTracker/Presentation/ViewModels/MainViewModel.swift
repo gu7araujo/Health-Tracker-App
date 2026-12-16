@@ -129,14 +129,7 @@ final class MainViewModel {
     /// Updates mood for the current day.
     /// - Parameter mood: The new mood value.
     func updateMood(_ mood: Mood) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to update mood: no current day data")
-            return
-        }
-        logger.debug("Updating mood to \(mood)")
-        days[index].mood = mood
-        persistChanges()
-        logger.info("Mood updated successfully")
+        changeCurrentDay("update mood") { $0.mood = mood }
     }
 
     // MARK: - Meal Management
@@ -144,27 +137,13 @@ final class MainViewModel {
     /// Adds a new meal to the current day.
     /// - Parameter meal: The meal to add.
     func addMeal(_ meal: Meal) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to add meal: no current day data")
-            return
-        }
-        logger.debug("Adding meal: \(meal.description)")
-        days[index].addMeal(meal)
-        persistChanges()
-        logger.info("Meal added successfully")
+        changeCurrentDay("add meal") { $0.addMeal(meal) }
     }
 
     /// Updates an existing meal.
     /// - Parameter meal: The updated meal data.
     func updateMeal(_ meal: Meal) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to update meal: no current day data")
-            return
-        }
-        logger.debug("Updating meal: \(meal.description)")
-        days[index].updateMeal(meal)
-        persistChanges()
-        logger.info("Meal updated successfully")
+        changeCurrentDay("update meal") { $0.updateMeal(meal) }
     }
 
     /// Retrieves a meal by ID for editing.
@@ -177,14 +156,7 @@ final class MainViewModel {
     /// Deletes a meal by ID from the current day.
     /// - Parameter id: The meal's unique identifier.
     func deleteMeal(withId id: UUID) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to delete meal: no current day data")
-            return
-        }
-        logger.debug("Deleting meal with ID: \(id)")
-        days[index].removeMeal(id: id)
-        persistChanges()
-        logger.info("Meal deleted successfully")
+        changeCurrentDay("delete meal") { $0.removeMeal(id: id) }
     }
 
     /// Reorders meals within the current day.
@@ -192,13 +164,7 @@ final class MainViewModel {
     ///   - source: The offsets of the meals being moved.
     ///   - destination: The offset to move the meals to.
     func moveMeal(fromOffsets source: IndexSet, toOffset destination: Int) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to move meal: no current day data")
-            return
-        }
-        days[index].moveMeal(fromOffsets: source, toOffset: destination)
-        persistChanges()
-        logger.info("Meal moved successfully")
+        changeCurrentDay("move meal") { $0.moveMeal(fromOffsets: source, toOffset: destination) }
     }
 
     // MARK: - Workout Management
@@ -206,27 +172,13 @@ final class MainViewModel {
     /// Adds a new workout to the current day.
     /// - Parameter workout: The workout to add.
     func addWorkout(_ workout: Workout) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to add workout: no current day data")
-            return
-        }
-        logger.debug("Adding workout: \(workout.description)")
-        days[index].addWorkout(workout)
-        persistChanges()
-        logger.info("Workout added successfully")
+        changeCurrentDay("add workout") { $0.addWorkout(workout) }
     }
 
     /// Updates an existing workout.
     /// - Parameter workout: The updated workout data.
     func updateWorkout(_ workout: Workout) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to update workout: no current day data")
-            return
-        }
-        logger.debug("Updating workout: \(workout.description)")
-        days[index].updateWorkout(workout)
-        persistChanges()
-        logger.info("Workout updated successfully")
+        changeCurrentDay("update workout") { $0.updateWorkout(workout) }
     }
 
     /// Retrieves a workout by ID for editing.
@@ -239,14 +191,7 @@ final class MainViewModel {
     /// Deletes a workout by ID from the current day.
     /// - Parameter id: The workout's unique identifier.
     func deleteWorkout(withId id: UUID) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to delete workout: no current day data")
-            return
-        }
-        logger.debug("Deleting workout with ID: \(id)")
-        days[index].removeWorkout(id: id)
-        persistChanges()
-        logger.info("Workout deleted successfully")
+        changeCurrentDay("delete workout") { $0.removeWorkout(id: id) }
     }
 
     /// Reorders workouts within the current day.
@@ -254,16 +199,21 @@ final class MainViewModel {
     ///   - source: The offsets of the workouts being moved.
     ///   - destination: The offset to move the workouts to.
     func moveWorkout(fromOffsets source: IndexSet, toOffset destination: Int) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to move workout: no current day data")
-            return
-        }
-        days[index].moveWorkout(fromOffsets: source, toOffset: destination)
-        persistChanges()
-        logger.info("Workout moved successfully")
+        changeCurrentDay("move workout") { $0.moveWorkout(fromOffsets: source, toOffset: destination) }
     }
 
     // MARK: - Private Methods
+
+    /// Applies `change` to the selected day and saves; `action` names the change in the logs.
+    private func changeCurrentDay(_ action: String, _ change: (inout DayData) -> Void) {
+        guard let index = currentDayIndex else {
+            logger.error("Failed to \(action): no current day data")
+            return
+        }
+        change(&days[index])
+        persistChanges()
+        logger.info("Did \(action)")
+    }
 
     /// Ensures day data exists in memory for the given date, creating it if necessary.
     /// Does NOT persist the empty entry — only non-empty days are written to storage.

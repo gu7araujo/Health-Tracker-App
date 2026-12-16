@@ -200,18 +200,7 @@ struct DataMigration {
     /// - The Codable implementation automatically converts on load, this migration re-saves in new format
     /// - Safe to call multiple times; only runs once (controlled by flag)
     func migrateMealItems() {
-        guard !flags.isDone(Self.mealItemsMigrationKey) else {
-            logger.debug("Meal items migration already completed, skipping")
-            return
-        }
-
-        logger.debug("Starting meal items migration...")
-
-        let allRecordedDays = cloudSource.load() // Codable automatically converts old format on load
-
-        // Re-save all data to persist the new format to disk
-        // This ensures the JSON file is updated from old format ("description") to new format ("items")
-        reSave(allRecordedDays, with: "new meal items format", markingDone: Self.mealItemsMigrationKey)
+        reSaveOnce("Meal items", with: "new meal items format", markingDone: Self.mealItemsMigrationKey)
     }
 
     /// Migrates workouts to persist the newly added `intensity` field on disk.
@@ -220,18 +209,17 @@ struct DataMigration {
     ///   migration re-saves so the field is written to disk in the new format
     /// - Safe to call multiple times; only runs once (controlled by flag)
     func migrateWorkoutIntensities() {
-        guard !flags.isDone(Self.workoutIntensityMigrationKey) else {
-            logger.debug("Workout intensity migration already completed, skipping")
+        reSaveOnce("Workout intensity", with: "workout intensity field", markingDone: Self.workoutIntensityMigrationKey)
+    }
+
+    /// Loads the days, which Codable upgrades to the current format, and re-saves them, once per `key`.
+    private func reSaveOnce(_ migration: String, with format: String, markingDone key: String) {
+        guard !flags.isDone(key) else {
+            logger.debug("\(migration) migration already completed, skipping")
             return
         }
-
-        logger.debug("Starting workout intensity migration...")
-
-        let allRecordedDays = cloudSource.load() // Codable defaults missing intensity to .medium on load
-
-        // Re-save all data to persist the new format to disk
-        // This ensures the JSON file gains the `intensity` field for existing workouts
-        reSave(allRecordedDays, with: "workout intensity field", markingDone: Self.workoutIntensityMigrationKey)
+        logger.debug("Starting \(migration.lowercased()) migration...")
+        reSave(cloudSource.load(), with: format, markingDone: key)
     }
 
     /// Re-saves the days in the current format, then marks the migration done. A save that doesn't
