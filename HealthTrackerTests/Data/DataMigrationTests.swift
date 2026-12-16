@@ -360,6 +360,38 @@ extension DataMigrationTests {
         #expect(flags.isDone(pendingKey))
     }
 
+    @Test(
+        "A file migration whose load couldn't read the file stays pending and runs on the next launch",
+        arguments: FileMigration.allCases
+    )
+    func run_leavesFileMigrationPending_whenLoadCouldNotRead(pending: FileMigration) throws {
+        let pendingKey = pending.key
+        let cloud = MockLocalDataSource()
+        cloud.lastLoadCouldNotRead = true
+        let allKeys: Set = [
+            DataMigration.iCloudMigrationKey,
+            DataMigration.durationMigrationKey,
+            DataMigration.mealItemsMigrationKey,
+            DataMigration.workoutIntensityMigrationKey
+        ]
+        let flags = MockMigrationFlagStore(done: allKeys.subtracting([pendingKey]))
+        let migration = makeMigration(cloud: cloud, flags: flags)
+
+        migration.run()
+
+        #expect(!flags.isDone(pendingKey))
+        #expect(cloud.saveCalledWith == nil)
+
+        let days = try recordedDays()
+        cloud.lastLoadCouldNotRead = false
+        cloud.loadResult = days
+
+        migration.run()
+
+        #expect(cloud.saveCalledWith == days)
+        #expect(flags.isDone(pendingKey))
+    }
+
     @Test("The legacy store moves to iCloud even when the file-migration backup fails")
     func run_migratesLegacyStore_whenBackupFails() throws {
         let days = try recordedDays()
