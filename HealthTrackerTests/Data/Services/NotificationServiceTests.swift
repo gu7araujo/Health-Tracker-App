@@ -3,7 +3,7 @@
 //  HealthTrackerTests
 //
 //  Tests for NotificationService: the UNKit bridging (option/status mapping),
-//  scheduling, cancellation, delegate wiring, and error propagation, driven
+//  scheduling, cancellation, and error propagation, driven
 //  through the injected UserNotificationCentering fake.
 //
 
@@ -18,16 +18,8 @@ struct NotificationServiceTests {
         case boom
     }
 
-    private final class DummyDelegate: NotificationCenterDelegate {}
-
-    private func makeService(
-        center: MockUserNotificationCenter? = nil,
-        logger: MockLogger? = nil
-    ) -> NotificationService {
-        NotificationService(
-            notificationCenter: center ?? MockUserNotificationCenter(),
-            logger: logger ?? MockLogger()
-        )
+    private func makeService(center: MockUserNotificationCenter? = nil) -> NotificationService {
+        NotificationService(notificationCenter: center ?? MockUserNotificationCenter(), logger: MockLogger())
     }
 
     private func tag(_ status: NotificationAuthorizationStatus) -> String {
@@ -237,19 +229,5 @@ struct NotificationServiceTests {
         )
 
         #expect(center.callOrder == ["removeAllPending", "add"])
-    }
-
-    // MARK: - setDelegate
-
-    @Test("Logs distinct messages for setting and removing the delegate")
-    func setDelegate_logsBothBranches() {
-        let logger = MockLogger()
-        let service = makeService(logger: logger)
-
-        service.setDelegate(DummyDelegate())
-        #expect(logger.didLog(level: .debug, containing: "Delegate set"))
-
-        service.setDelegate(nil)
-        #expect(logger.didLog(level: .debug, containing: "Delegate removed"))
     }
 }

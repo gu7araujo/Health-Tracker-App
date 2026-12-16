@@ -39,9 +39,6 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol, @u
     /// Stores the options passed to requestAuthorization
     var requestAuthorizationOptionsUsed: NotificationAuthorizationOptions?
 
-    /// Tracks whether authorizationStatus was called
-    var authorizationStatusCalled = false
-
     // MARK: - Scheduling Methods
 
     /// Tracking properties for scheduling methods
@@ -92,8 +89,7 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol, @u
     }
 
     func authorizationStatus() async -> NotificationAuthorizationStatus {
-        authorizationStatusCalled = true
-        return authorizationStatusResult
+        authorizationStatusResult
     }
 
     func scheduleNotification(

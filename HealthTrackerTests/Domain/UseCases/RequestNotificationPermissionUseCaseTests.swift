@@ -48,24 +48,4 @@ struct RequestNotifPermissionUseCaseTests { // "Notif": type_name caps type name
             try await useCase.execute()
         }
     }
-
-    // MARK: - Authorization Status Tests
-
-    @Test(arguments: [
-        (NotificationAuthorizationStatus.authorized, true),
-        (.denied, false),
-        (.notDetermined, false),
-        (.provisional, false),
-        (.ephemeral, false)
-    ])
-    func isAuthorized_isTrueOnlyWhenAuthorized(status: NotificationAuthorizationStatus, expected: Bool) async {
-        let mockService = MockNotificationService()
-        mockService.authorizationStatusResult = status
-
-        let useCase = RequestNotificationPermissionUseCase(notificationService: mockService, logger: MockLogger())
-        let authorized = await useCase.isAuthorized()
-
-        #expect(mockService.authorizationStatusCalled == true)
-        #expect(authorized == expected)
-    }
 }

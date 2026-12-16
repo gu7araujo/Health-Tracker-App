@@ -121,17 +121,3 @@ nonisolated enum NotificationAuthorizationStatus {
     /// The user has granted ephemeral notification permission (temporary for App Clips)
     case ephemeral
 }
-
-/// Protocol for receiving notification-related events.
-///
-/// This protocol abstracts the notification delegate without coupling to
-/// iOS UNUserNotificationCenterDelegate. Implementations in the Data layer
-/// will bridge between this protocol and the platform-specific delegate.
-///
-/// Note: This protocol is minimal in Phase 1. It will be expanded in Phase 2
-/// when foreground notification handling and user interaction callbacks are needed.
-protocol NotificationCenterDelegate: AnyObject {
-    // Phase 2 will add methods for:
-    // - Handling notifications while app is in foreground
-    // - Responding to user interactions with notifications
-}
