@@ -64,17 +64,6 @@ final nonisolated class NotificationService: NotificationServiceProtocol {
         return status
     }
 
-    func setDelegate(_ delegate: NotificationCenterDelegate?) {
-        // Note: Phase 1 implementation accepts the delegate parameter for interface completeness.
-        // Phase 2 will implement actual delegate bridging to handle foreground notifications
-        // and user interactions. For now, we just log to indicate the method was called.
-        if delegate != nil {
-            logger.debug("Delegate set (Phase 2 will implement bridging)")
-        } else {
-            logger.debug("Delegate removed")
-        }
-    }
-
     // MARK: - Scheduling Methods
 
     func scheduleNotification(
