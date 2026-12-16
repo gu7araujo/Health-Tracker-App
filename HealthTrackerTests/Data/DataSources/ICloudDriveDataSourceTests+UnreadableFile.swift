@@ -168,6 +168,7 @@ extension ICloudDriveDataSourceTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: dataFileURL.path)
         try #require(days.isEmpty)
 
+        #expect(dataSource.lastLoadCouldNotRead)
         #expect(!dataSource.save(days))
         #expect(try Data(contentsOf: dataFileURL) == originalBytes)
     }
@@ -202,6 +203,7 @@ extension ICloudDriveDataSourceTests {
         try #require(unreadDays.isEmpty)
         let laterDay = try #require(TestDataBuilder.makeRecordedPoorDay(date: TestDataBuilder.fixedDatePlusOne))
         _ = dataSource.load()
+        #expect(!dataSource.lastLoadCouldNotRead)
 
         dataSource.save([day, laterDay])
 

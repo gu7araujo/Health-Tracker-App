@@ -63,6 +63,7 @@ final class UserDefaultsDataSourceTests {
         let result = dataSource.load()
 
         #expect(result.isEmpty)
+        #expect(!dataSource.lastLoadCouldNotRead)
     }
 
     @Test func loadSkippingBadDays_keepsGoodDaysAndCountsTheBadOne() throws {

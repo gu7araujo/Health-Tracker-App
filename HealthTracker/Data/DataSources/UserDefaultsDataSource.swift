@@ -15,6 +15,9 @@ protocol LocalDataSourceProtocol {
     /// - Returns: Whether it wrote the days; `false` when it skipped or failed the write.
     @discardableResult
     func save(_ days: [RecordedDayData]) -> Bool
+    /// Whether the last `load` couldn't read the stored data, so its empty result says nothing
+    /// about what is stored.
+    var lastLoadCouldNotRead: Bool { get }
 }
 
 /// The legacy store the iCloud migration reads from.
@@ -39,6 +42,9 @@ final class UserDefaultsDataSource: LocalDataSourceProtocol, LegacyDataSource {
         self.storageKey = storageKey
         self.logger = logger
     }
+
+    /// Always `false`: reading UserDefaults can't fail the way reading a file can.
+    let lastLoadCouldNotRead = false
 
     /// Loads all stored day data from UserDefaults.
     /// - Returns: Array of `RecordedDayData`, or empty array if none exist or the data isn't a container.

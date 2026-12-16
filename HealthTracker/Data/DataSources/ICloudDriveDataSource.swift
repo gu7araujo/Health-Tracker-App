@@ -23,7 +23,7 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     private let fileManager: FileManager
     /// Set when the last load could not read the data file (a read error, or a coordination
     /// error before the read), so it returned no days and a save could replace the whole history.
-    private var lastLoadCouldNotRead = false
+    private(set) var lastLoadCouldNotRead = false
 
     init(
         logger: LoggerProtocol = LoggerFactory.dataLogger(category: "Storage.iCloud"),
