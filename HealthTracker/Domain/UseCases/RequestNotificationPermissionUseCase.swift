@@ -10,8 +10,8 @@ import Foundation
 /// Use case for requesting notification permissions from the user.
 ///
 /// This Use Case encapsulates the business logic for the notification permission flow.
-/// It coordinates with the NotificationServiceProtocol to handle authorization requests
-/// and status checks without directly depending on iOS frameworks.
+/// It asks the NotificationServiceProtocol for authorization without directly depending
+/// on iOS frameworks.
 ///
 /// ViewModels should use this Use Case rather than importing UserNotifications framework
 /// directly, maintaining Clean Architecture separation of concerns.
