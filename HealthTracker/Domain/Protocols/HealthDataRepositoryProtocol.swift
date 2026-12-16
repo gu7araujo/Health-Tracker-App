@@ -13,7 +13,7 @@ import Foundation
 /// Works with `RecordedDayData` to ensure only non-empty days are persisted.
 protocol HealthDataRepositoryProtocol {
     /// Loads all stored day data entries.
-    /// - Returns: Array of `RecordedDayData` sorted by date, or empty array if none exist.
+    /// - Returns: Array of `RecordedDayData` in stored order (not sorted by date), or empty array if none exist.
     func loadAllDays() -> [RecordedDayData]
 
     /// Saves the provided day data entries, replacing any existing data.
