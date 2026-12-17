@@ -7,14 +7,14 @@
 
 import Foundation
 @testable import HealthTracker
+import Synchronization
 import Testing
 
 /// File manager that reports `containerURL` as the iCloud ubiquity container on the first ask only, as if
 /// iCloud turned off right after.
 private final nonisolated class ICloudOnceFileManager: FileManager {
     let containerURL: URL
-    /// Only the main-actor test touches it.
-    private nonisolated(unsafe) var asked = false
+    private let asked = Mutex(false)
 
     init(containerURL: URL) {
         self.containerURL = containerURL
@@ -22,8 +22,10 @@ private final nonisolated class ICloudOnceFileManager: FileManager {
     }
 
     override func url(forUbiquityContainerIdentifier _: String?) -> URL? {
-        defer { asked = true }
-        return asked ? nil : containerURL
+        asked.withLock { wasAsked in
+            defer { wasAsked = true }
+            return wasAsked ? nil : containerURL
+        }
     }
 }
 
