@@ -89,6 +89,17 @@ final class UserDefaultsDataSourceTests {
         #expect(loaded.skippedDayCount == 0)
     }
 
+    @Test func defaultStorageKey_isTheKeyTheMigrationClears() throws {
+        let day = TestDataBuilder.makeOptimalDay()
+        try testDefaults.set(JSONEncoder().encode(DayDataContainer(days: [day])), forKey: "store")
+        let dataSource = UserDefaultsDataSource(userDefaults: testDefaults)
+        #expect(dataSource.loadSkippingBadDays().days.map(\.dayData) == [day])
+
+        testDefaults.clearLegacyStore()
+
+        #expect(dataSource.loadSkippingBadDays().days.isEmpty)
+    }
+
     @Test func loadSkippingBadDays_filtersOutEmptyDays() throws {
         let validDay = TestDataBuilder.makeOptimalDay()
         try store([TestDataBuilder.makeEmptyDay(), validDay])
