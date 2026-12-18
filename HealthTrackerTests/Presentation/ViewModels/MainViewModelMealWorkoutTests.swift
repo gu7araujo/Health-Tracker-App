@@ -286,3 +286,34 @@ struct MainViewModelMealWorkoutTests {
         #expect(current?.workouts.count == 1)
     }
 }
+
+/// A meal or workout op aimed at an unknown id, or a move to the row's own offset: none changes the day.
+enum NoOpDayChange: CaseIterable {
+    case updateMeal, deleteMeal, moveMeal, updateWorkout, deleteWorkout, moveWorkout
+}
+
+extension MainViewModelMealWorkoutTests {
+    @Test(arguments: NoOpDayChange.allCases)
+    func noOpChange_skipsSave(_ change: NoOpDayChange) throws {
+        let (viewModel, mockRepository) = createViewModel()
+        mockRepository.loadAllDaysResult = []
+        viewModel.loadData()
+        viewModel.selectedDate = TestDataBuilder.fixedDate
+        viewModel.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
+        viewModel.addWorkout(Workout(description: "Run", duration: Workout.Duration(minutes: 30)))
+        let before = try #require(viewModel.currentDayData)
+        mockRepository.saveCalledWithDays = nil
+
+        switch change {
+        case .updateMeal: viewModel.updateMeal(Meal(description: "Lunch", quantity: .medium, satisfaction: .eighty))
+        case .deleteMeal: viewModel.deleteMeal(withId: UUID())
+        case .moveMeal: viewModel.moveMeal(fromOffsets: IndexSet(integer: 0), toOffset: 0)
+        case .updateWorkout: viewModel.updateWorkout(Workout(description: "Gym", duration: .init(minutes: 60)))
+        case .deleteWorkout: viewModel.deleteWorkout(withId: UUID())
+        case .moveWorkout: viewModel.moveWorkout(fromOffsets: IndexSet(integer: 0), toOffset: 0)
+        }
+
+        #expect(viewModel.currentDayData == before)
+        #expect(mockRepository.saveCalledWithDays == nil)
+    }
+}
