@@ -19,8 +19,6 @@ HealthTracker/Presentation/Views/MainView.swift 2 periphery:ignore
 HealthTrackerUITests/Support/AccessibilityID.swift 1 periphery:ignore:all
 HealthTrackerUITests/Support/EnglishLabel.swift 1 periphery:ignore:all
 
-# DayData's tests in one struct run past type_body_length and file_length.
-HealthTrackerTests/Domain/Entities/DayDataTests.swift 1 swiftlint:disable type_body_length file_length
 
 # Test spies passed where a Sendable dependency goes; they keep stubs and recorded calls in plain vars.
 HealthTrackerTests/Mocks/MockLogger.swift 1 @unchecked Sendable
