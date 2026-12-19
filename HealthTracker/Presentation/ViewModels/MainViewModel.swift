@@ -106,16 +106,7 @@ final class MainViewModel {
     /// Updates water intake for the current day, saving only when the stored total changes.
     /// - Parameter value: The new water intake value in liters.
     func updateWater(_ value: Double) {
-        guard let index = currentDayIndex else {
-            logger.error("Failed to update water: no current day data")
-            return
-        }
-        logger.debug("Updating water intake to \(value)L")
-        let previous = days[index].water
-        days[index].setWater(liters: value)
-        guard days[index].water != previous else { return }
-        persistChanges()
-        logger.info("Water intake updated successfully")
+        changeCurrentDay("update water") { $0.setWater(liters: value) }
     }
 
     /// Creates a binding-compatible getter/setter for water intake.
@@ -210,7 +201,9 @@ final class MainViewModel {
             logger.error("Failed to \(action): no current day data")
             return
         }
+        let before = days[index]
         change(&days[index])
+        guard days[index] != before else { return }
         persistChanges()
         logger.info("Did \(action)")
     }

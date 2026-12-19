@@ -17,7 +17,7 @@ SwiftUI re-renders on `@Observable` changes; views never mutate day data themsel
 Periphery misreads an iOS 27 `@State` property used only through its `$binding` as unused (the `@State` macro hides the use): mark it `// periphery:ignore - used only via $binding (iOS 27 @State macro)`, as `MainView` does. `scripts/fitness/compiler-silencers.sh` then fails until its count in `compiler-silencers-exceptions.txt` goes up, which is the user's call: propose it and call it out in the PR.
 
 - `selectedDate` drives `currentDayData` (the matching day, or an empty one). Setting it calls `ensureDayDataExists`, which fabricates an empty `DayData` **in memory only** — `persistChanges` parses each day to `RecordedDayData`, so empty days are never written (mirrors the Domain parse-don't-validate rule).
-- Every CRUD method delegates to `DayData`'s own ops, then `persistChanges` (`updateWater` skips it when the stored total is unchanged); saving also fire-and-forgets `CancelNotificationsUseCase`.
+- Every CRUD method delegates to `DayData`'s own ops, then `persistChanges` through `changeCurrentDay`, which skips it when the op left the day unchanged; saving also fire-and-forgets `CancelNotificationsUseCase`.
 
 Two initializers keep the VM testable and convenient:
 
