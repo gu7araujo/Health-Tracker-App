@@ -8,6 +8,16 @@
 import CryptoKit
 import Foundation
 
+/// Protocol for local data storage operations.
+/// Allows for easy testing and future replacement of storage mechanism.
+/// Works with `RecordedDayData` to ensure only non-empty days are persisted.
+protocol LocalDataSourceProtocol {
+    func load() -> [RecordedDayData]
+    /// - Returns: Whether it wrote the days; `false` when it skipped or failed the write.
+    @discardableResult
+    func save(_ days: [RecordedDayData]) -> Bool
+}
+
 /// iCloud Drive implementation of local data storage.
 /// Persists health data as a user-visible JSON file in the iCloud Documents container.
 /// Falls back to local Documents directory when iCloud is unavailable.
