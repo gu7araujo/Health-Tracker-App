@@ -20,8 +20,6 @@ HealthTrackerUITests/Support/AccessibilityID.swift 1 periphery:ignore:all
 HealthTrackerUITests/Support/EnglishLabel.swift 1 periphery:ignore:all
 
 # Test spies passed where a Sendable dependency goes; they keep stubs and recorded calls in plain vars.
-HealthTrackerTests/Mocks/MockLogger.swift 1 @unchecked Sendable
-HealthTrackerTests/Mocks/MockNotificationService.swift 1 @unchecked Sendable
 HealthTrackerTests/Mocks/MockUserNotificationCenter.swift 1 @unchecked Sendable
 
 # XCTest's synchronous setUp can't be @MainActor yet; the comment above it says when to drop it.

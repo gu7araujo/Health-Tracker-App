@@ -7,6 +7,7 @@
 
 import Foundation
 @testable import HealthTracker
+import Synchronization
 
 /// Mock implementation of NotificationServiceProtocol for unit testing.
 ///
@@ -19,77 +20,90 @@ import Foundation
 /// - Permission denied (requestAuthorizationResult = false)
 /// - Authorization errors (set requestAuthorizationError)
 /// - Different authorization statuses (notDetermined, authorized, denied, etc.)
-final nonisolated class MockNotificationService: NotificationServiceProtocol, @unchecked Sendable {
-    // MARK: - Stored Results
+///
+/// Tests read and set the `State` fields as properties of the mock (`service.authorizationStatusResult = .authorized`).
+/// Every field sits behind one `Mutex`, because the notification use cases call the mock from parallel off-main calls.
+@dynamicMemberLookup
+final nonisolated class MockNotificationService: NotificationServiceProtocol {
+    struct State {
+        // MARK: - Stored Results
 
-    /// The authorization status to return from authorizationStatus()
-    var authorizationStatusResult: NotificationAuthorizationStatus = .notDetermined
+        /// The authorization status to return from authorizationStatus()
+        var authorizationStatusResult: NotificationAuthorizationStatus = .notDetermined
 
-    /// The result to return from requestAuthorization(options:)
-    var requestAuthorizationResult: Bool = true
+        /// The result to return from requestAuthorization(options:)
+        var requestAuthorizationResult: Bool = true
 
-    /// Optional error to throw from requestAuthorization(options:)
-    var requestAuthorizationError: Error?
+        /// Optional error to throw from requestAuthorization(options:)
+        var requestAuthorizationError: Error?
 
-    // MARK: - Call Tracking
+        // MARK: - Call Tracking
 
-    /// Tracks whether requestAuthorization was called
-    var requestAuthorizationCalled = false
+        /// Tracks whether requestAuthorization was called
+        var requestAuthorizationCalled = false
 
-    /// Stores the options passed to requestAuthorization
-    var requestAuthorizationOptionsUsed: NotificationAuthorizationOptions?
+        /// Stores the options passed to requestAuthorization
+        var requestAuthorizationOptionsUsed: NotificationAuthorizationOptions?
 
-    // MARK: - Scheduling Methods
+        // MARK: - Scheduling Methods
 
-    /// Tracking properties for scheduling methods
-    var scheduleNotificationCalled = false
-    var scheduleNotificationIdentifiers: [String] = []
-    var scheduleNotificationTitles: [String] = []
-    var scheduleNotificationBodies: [String] = []
-    var scheduleNotificationRepeats: [Bool] = []
-    var scheduleNotificationDateComponents: [DateComponents] = []
+        /// Tracking properties for scheduling methods
+        var scheduleNotificationCalled = false
+        var scheduleNotificationIdentifiers: [String] = []
+        var scheduleNotificationTitles: [String] = []
+        var scheduleNotificationBodies: [String] = []
+        var scheduleNotificationRepeats: [Bool] = []
+        var scheduleNotificationDateComponents: [DateComponents] = []
 
-    /// What would be pending in the system: scheduling adds, cancelling removes.
-    var pendingIdentifiers: Set<String> = []
+        /// What would be pending in the system: scheduling adds, cancelling removes.
+        var pendingIdentifiers: Set<String> = []
 
-    /// Optional error to throw from scheduleNotification (after recording the call)
-    var scheduleNotificationError: Error?
+        /// Optional error to throw from scheduleNotification (after recording the call)
+        var scheduleNotificationError: Error?
 
-    var cancelAllNotificationsCalled = false
-    var cancelAllNotificationsRanOnMainThread: Bool?
+        var cancelAllNotificationsCalled = false
+        var cancelAllNotificationsRanOnMainThread: Bool?
 
-    // Tracking properties for cancellation methods
-    var cancelNotificationsCalled = false
-    var cancelNotificationsIdentifiers: [[String]] = []
-    var cancelNotificationsRanOnMainThread: Bool?
+        // Tracking properties for cancellation methods
+        var cancelNotificationsCalled = false
+        var cancelNotificationsIdentifiers: [[String]] = []
+        var cancelNotificationsRanOnMainThread: Bool?
 
-    var removeDeliveredNotificationsCalled = false
-    var removeDeliveredNotificationsIdentifiers: [[String]] = []
+        var removeDeliveredNotificationsCalled = false
+        var removeDeliveredNotificationsIdentifiers: [[String]] = []
 
-    /// Called from inside `cancelNotifications`, on whatever thread the caller used.
-    var onCancelNotifications: (@Sendable () -> Void)?
+        /// Called from inside `cancelNotifications`, on whatever thread the caller used.
+        var onCancelNotifications: (@Sendable () -> Void)?
 
-    /// Awaited inside `scheduleNotification`, before the request is recorded.
-    var onScheduleNotification: (@Sendable () async -> Void)?
+        /// Awaited inside `scheduleNotification`, before the request is recorded.
+        var onScheduleNotification: (@Sendable () async -> Void)?
+    }
 
-    /// The notification use cases call the cancel methods from parallel off-main calls.
-    private let lock = NSLock()
+    private let state = Mutex(State())
+
+    subscript<Value: Sendable>(dynamicMember keyPath: WritableKeyPath<State, Value>) -> Value {
+        get { state.withLock { $0[keyPath: keyPath] } }
+        set { state.withLock { $0[keyPath: keyPath] = newValue } }
+    }
 
     // MARK: - NotificationServiceProtocol Implementation
 
     func requestAuthorization(options: NotificationAuthorizationOptions) async throws -> Bool {
-        requestAuthorizationCalled = true
-        requestAuthorizationOptionsUsed = options
+        let (error, result) = state.withLock {
+            $0.requestAuthorizationCalled = true
+            $0.requestAuthorizationOptionsUsed = options
+            return ($0.requestAuthorizationError, $0.requestAuthorizationResult)
+        }
 
-        if let error = requestAuthorizationError {
+        if let error {
             throw error
         }
 
-        return requestAuthorizationResult
+        return result
     }
 
     func authorizationStatus() async -> NotificationAuthorizationStatus {
-        authorizationStatusResult
+        state.withLock { $0.authorizationStatusResult }
     }
 
     func scheduleNotification(
@@ -99,42 +113,47 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol, @u
         dateComponents: DateComponents,
         repeats: Bool
     ) async throws {
-        await onScheduleNotification?()
-        scheduleNotificationCalled = true
-        scheduleNotificationIdentifiers.append(identifier)
-        scheduleNotificationTitles.append(title)
-        scheduleNotificationBodies.append(body)
-        scheduleNotificationRepeats.append(repeats)
-        scheduleNotificationDateComponents.append(dateComponents)
-        pendingIdentifiers.insert(identifier)
+        let onSchedule = state.withLock { $0.onScheduleNotification }
+        await onSchedule?()
+        let error = state.withLock {
+            $0.scheduleNotificationCalled = true
+            $0.scheduleNotificationIdentifiers.append(identifier)
+            $0.scheduleNotificationTitles.append(title)
+            $0.scheduleNotificationBodies.append(body)
+            $0.scheduleNotificationRepeats.append(repeats)
+            $0.scheduleNotificationDateComponents.append(dateComponents)
+            $0.pendingIdentifiers.insert(identifier)
+            return $0.scheduleNotificationError
+        }
 
-        if let error = scheduleNotificationError {
+        if let error {
             throw error
         }
     }
 
     func cancelAllNotifications() {
-        lock.withLock {
-            cancelAllNotificationsCalled = true
-            cancelAllNotificationsRanOnMainThread = Thread.isMainThread
-            pendingIdentifiers.removeAll()
+        state.withLock {
+            $0.cancelAllNotificationsCalled = true
+            $0.cancelAllNotificationsRanOnMainThread = Thread.isMainThread
+            $0.pendingIdentifiers.removeAll()
         }
     }
 
     func cancelNotifications(withIdentifiers identifiers: [String]) {
-        lock.withLock {
-            cancelNotificationsCalled = true
-            cancelNotificationsIdentifiers.append(identifiers)
-            cancelNotificationsRanOnMainThread = Thread.isMainThread
-            pendingIdentifiers.subtract(identifiers)
+        let onCancel = state.withLock {
+            $0.cancelNotificationsCalled = true
+            $0.cancelNotificationsIdentifiers.append(identifiers)
+            $0.cancelNotificationsRanOnMainThread = Thread.isMainThread
+            $0.pendingIdentifiers.subtract(identifiers)
+            return $0.onCancelNotifications
         }
-        onCancelNotifications?()
+        onCancel?()
     }
 
     func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
-        lock.withLock {
-            removeDeliveredNotificationsCalled = true
-            removeDeliveredNotificationsIdentifiers.append(identifiers)
+        state.withLock {
+            $0.removeDeliveredNotificationsCalled = true
+            $0.removeDeliveredNotificationsIdentifiers.append(identifiers)
         }
     }
 }
