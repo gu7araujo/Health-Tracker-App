@@ -23,6 +23,8 @@ import Synchronization
 ///
 /// Tests read and set the `State` fields as properties of the mock (`service.authorizationStatusResult = .authorized`).
 /// Every field sits behind one `Mutex`, because the notification use cases call the mock from parallel off-main calls.
+/// A test reads or sets a whole field: `service.pendingIdentifiers.insert(x)` would lock twice (get, then set), so a
+/// compound update belongs in a method here, inside one `withLock`.
 @dynamicMemberLookup
 final nonisolated class MockNotificationService: NotificationServiceProtocol {
     struct State {
