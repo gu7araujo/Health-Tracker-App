@@ -31,7 +31,9 @@
       "Bash(git reset *--hard*)",
       "Bash(git -C * reset *--hard*)",
       "Bash(sudo *)",
-      "Bash(gh pr merge*)"
+      "Bash(gh pr merge*)",
+      "Bash(*SKIP_QUALITY=*)",
+      "Bash(*QUALITY_CMD=*)"
     ]
   },
   "hooks": {

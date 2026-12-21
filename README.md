@@ -282,7 +282,7 @@ Enabled by `scripts/bootstrap`. They live in `.githooks/`.
 - runs `scripts/quality --fast`, and blocks the push if a gate is red; off macOS (a Linux cloud session, which has no Xcode) it skips the gate with a warning that points at dispatching CI, unless `QUALITY_CMD` is set;
 - skips the guard and the gate when the push sends no code: every ref is a delete (`git push origin --delete <branch>`), or there is nothing to update.
 
-Escape hatch: `SKIP_QUALITY=1 git push` skips the gate and the `HEAD` check (it prints a warning). Use it in an emergency. CI still runs the gate on every push to an open PR, drafts included, unless the PR touches only docs or agent config. Use it rarely, and run `--full` before opening the PR.
+Escape hatch: `SKIP_QUALITY=1 git push` skips the gate and the `HEAD` check (it prints a warning). Use it in an emergency. In a Claude Code session the hook refuses `SKIP_QUALITY` and `QUALITY_CMD`. CI still runs the gate on every push to an open PR, drafts included, unless the PR touches only docs or agent config. Use it rarely, and run `--full` before opening the PR.
 
 ## Xcode build phase
 

@@ -7,7 +7,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FIXTURES="$ROOT/scripts/tests/fixtures/hooks"
 WORK="$(mktemp -d "${TEST_TMPDIR:-${TMPDIR:-/tmp}}/test-hooks.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE SKIP_QUALITY QUALITY_CMD
+# CLAUDECODE too: run from a Claude Code session, the hook would refuse the QUALITY_CMD seam below.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE SKIP_QUALITY QUALITY_CMD CLAUDECODE
 
 # A repo with one commit on main (made before the hooks were enabled),
 # the hooks and the tools-path helper they source copied in, and a bare "origin" remote.
@@ -325,6 +326,30 @@ test_skip_quality_skips_the_gate_with_a_warning() {
   [[ "$out" == *"SKIP_QUALITY"*"CI re-runs the gate only on an open PR"*"not on docs-only changes"* ]] ||
     { echo "missing warning: $out"; return 1; }
   [[ "$out" != *"until CI exists"* ]] || { echo "warning says CI does not exist: $out"; return 1; }
+}
+
+# A Claude Code session (CLAUDECODE=1) may neither skip the gate nor swap in another command.
+test_agent_session_push_refuses_skip_quality_and_quality_cmd() {
+  new_repo push-agent
+  git switch -q -c feat/agent
+  stub "$WORK/quality" "$WORK/quality-ran" 0
+  local out env
+  for env in SKIP_QUALITY=1 QUALITY_CMD=true "QUALITY_CMD=$WORK/quality"; do
+    if out="$(env CLAUDECODE=1 "$env" git push -q origin feat/agent 2>&1)"; then
+      echo "agent push with $env succeeded"; return 1
+    fi
+    [[ "$out" == *"refusing ${env%%=*} in a Claude Code session"* ]] || { echo "missing message for $env: $out"; return 1; }
+  done
+  [ ! -e "$WORK/quality-ran" ] || { echo "QUALITY_CMD ran in an agent session"; return 1; }
+  [ -z "$(git ls-remote origin refs/heads/feat/agent)" ] || { echo "branch reached the remote"; return 1; }
+}
+
+# Outside an agent session, the human escape hatch still works.
+test_skip_quality_still_works_outside_an_agent_session() {
+  new_repo push-human
+  git switch -q -c feat/human
+  SKIP_QUALITY=1 git push -q origin feat/human 2>/dev/null || { echo "SKIP_QUALITY push failed"; return 1; }
+  [ -n "$(git ls-remote origin refs/heads/feat/human)" ] || { echo "branch not pushed"; return 1; }
 }
 
 test_commit_with_staged_strings_runs_fitness_and_is_refused_on_violations() {

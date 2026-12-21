@@ -102,6 +102,11 @@ for command in "git push --force" "git push --no-verify" "git push origin --forc
   "git push origin --no-verify" "git push -f origin x" "git push origin -f"; do
   denied "$command" || fail "settings.json should deny: $command"
 done
+# Setting SKIP_QUALITY or QUALITY_CMD skips or replaces the pre-push gate, as a prefix or exported earlier.
+for command in "SKIP_QUALITY=1 git push -u origin feat/x" "QUALITY_CMD=true git push origin feat/x" \
+  "export SKIP_QUALITY=1" "export QUALITY_CMD=true" "env SKIP_QUALITY=1 git push" "GIT_TRACE=1 SKIP_QUALITY=1 git push"; do
+  denied "$command" || fail "settings.json should deny: $command"
+done
 for command in "git reset --soft HEAD~1" "git reset HEAD x.swift" "git push -u origin feat/x" \
   "git push --follow-tags origin feat/x"; do
   denied "$command" && fail "settings.json should allow: $command"

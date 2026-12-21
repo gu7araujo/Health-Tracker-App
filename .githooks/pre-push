@@ -5,7 +5,8 @@
 # commit other than HEAD. SKIP_QUALITY=1 skips the gate and that check. Off macOS (a Linux
 # cloud session, no Xcode) the default gate can't run, so it and that check are skipped with a pointer to CI;
 # $QUALITY_CMD still runs. A push that sends no code (every ref a delete, or nothing to
-# update) skips the guard and the gate.
+# update) skips the guard and the gate. In a Claude Code session (CLAUDECODE set), a push with
+# SKIP_QUALITY or QUALITY_CMD set is refused: those are for people, not agents.
 set -euo pipefail
 
 sends_code=0
@@ -33,6 +34,16 @@ cd "$(git rev-parse --show-toplevel)"
 # Warn-only: the guard exits 0 and only notes a missing origin/main; `|| true` keeps the push unblocked.
 if [ -x scripts/fitness/persisted-shape-guard.sh ]; then
   scripts/fitness/persisted-shape-guard.sh origin/main </dev/null >&2 || true
+fi
+
+# Claude Code sets CLAUDECODE=1 in its shells: an agent may neither skip the gate nor replace it.
+if [ -n "${CLAUDECODE:-}" ]; then
+  for var in SKIP_QUALITY QUALITY_CMD; do
+    if [ -n "${!var:-}" ]; then
+      echo "pre-push: refusing $var in a Claude Code session: the gate is not the agent's to skip or replace. Unset it and push again." >&2
+      exit 1
+    fi
+  done
 fi
 
 if [ "${SKIP_QUALITY:-}" = "1" ]; then
