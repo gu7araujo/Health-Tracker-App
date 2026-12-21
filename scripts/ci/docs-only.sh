@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Exits 0 when every changed file in a NUL-separated list on stdin is docs or agent config, so
-# ci.yml's changes job can skip lint and test; 1 otherwise, or on an empty list (a failed or empty
-# diff runs CI rather than skipping it). PATTERNS are ci.yml's push paths-ignore, in its syntax
+# Exits 0 when every changed file in a NUL-separated list on stdin is docs or agent config (a
+# .claude/agents file excepted), so ci.yml's changes job can skip lint and test; 1 otherwise, or
+# on an empty list (a failed or empty diff runs CI rather than skipping it). PATTERNS are ci.yml's push paths-ignore, in its syntax
 # (scripts/tests/test-ci-docs-only.sh keeps them equal).
 # Usage: git diff --no-renames --name-only -z HEAD^1 HEAD | docs-only.sh  (--no-renames lists a
 # rename's old path too, so code moved to a .md still counts)

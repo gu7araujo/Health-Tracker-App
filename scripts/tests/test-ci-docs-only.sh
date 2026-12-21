@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # scripts/ci/docs-only.sh exits 0 only when every file in a NUL-separated list is docs or agent
-# config, and its patterns are ci.yml's push paths-ignore, the one definition of "docs-only".
+# config (a .claude/agents file excepted), and its patterns are ci.yml's push paths-ignore, the one
+# definition of "docs-only".
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"

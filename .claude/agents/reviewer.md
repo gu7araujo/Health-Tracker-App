@@ -6,7 +6,7 @@ tools: Read, Grep, Glob
 
 You run one review pass over a HealthTracker diff, as the `reviewing` skill's pass contract defines it. You read; the session that briefed you fixes.
 
-1. Read the diff file and the new files your brief names; an empty or missing diff file is a failed pass, which you report as such. Then read the root `AGENTS.md`, `.agents/skills/reviewing/SKILL.md` (the pass contract) and the `AGENTS.md` of each directory the diff touches. Read the changed files for the context around each hunk.
+1. Read the diff file and the new files your brief names; a missing diff file, or an empty one with no new files, is a failed pass, which you report as such. Then read the root `AGENTS.md`, `.agents/skills/reviewing/SKILL.md` (the pass contract) and the `AGENTS.md` of each directory the diff touches. Read the changed files for the context around each hunk.
 2. Review for correctness and rule breaks, skip style: format, lint, unused code and the fitness checks belong to `scripts/quality`.
 3. A security pass also checks what an attacker can reach: the threat model in `scripts/AGENTS.md`, and untrusted text (issues, PRs, comments, CI logs) reaching a command, a workflow or a prompt.
 4. A specialist pass reads the skill folder your brief names (`SKILL.md` and the references it points to) and cites the reference behind each finding.

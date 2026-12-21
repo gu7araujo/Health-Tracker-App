@@ -311,7 +311,7 @@ GitHub Actions re-runs the gate on GitHub's runners with the pinned tools, so a 
 
 - the macOS job waits for the Linux `lint` job;
 - a new push to a PR cancels the run it replaces (runs on `main` are never cancelled);
-- changes that touch only docs or agent config (the `paths-ignore` list in `ci.yml`) skip `lint` and `test`: a PR runs only `changes` and `ci-gate`, a push to `main` runs nothing;
+- changes that touch only docs or agent config (the `paths-ignore` list in `ci.yml`) skip `lint` and `test`: a PR runs only `changes` and `ci-gate` (one changing `.claude/agents/` runs both, for the reviewer's tool test), a push to `main` runs nothing;
 - marking a PR ready starts no run: the draft's run already checked that commit;
 - PRs that touch only other scripts, CI or hooks run `--fast`, since they cannot change what `--full` adds; pushes to `main` still run `--full`;
 - Dependabot PRs run only `lint`.

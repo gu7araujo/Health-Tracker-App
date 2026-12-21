@@ -63,7 +63,7 @@ Read the merged code around each multi-PR file, whole functions and their caller
 
 ## 5. Security pass
 
-When the range touches a High-tier path (the tier table in the `reviewing` skill), run a `security-review` pass over the range diff in a fresh `reviewer` agent: write the diff with `git diff BASE_SHA HEAD_SHA --output=build/review/review.diff` and brief it as that skill's section 2 says.
+When the range touches a High-tier path (the tier table in the `reviewing` skill), run a `security-review` pass over the range diff in a fresh `reviewer` agent: run `mkdir -p build/review`, then `git diff BASE_SHA HEAD_SHA --output=build/review/review.diff`, and brief it as `reviewing` section 2 says.
 
 **Done when:** the pass has returned its findings, or the report says no High-tier path changed.
 
