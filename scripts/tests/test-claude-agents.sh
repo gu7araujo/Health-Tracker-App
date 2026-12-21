@@ -21,18 +21,25 @@ frontmatter() {
 
 [ -f "$REVIEWER" ] || fail ".claude/agents/reviewer.md should exist"
 
+reviewers=0
 for agent in "$AGENTS"/*.md; do
   [ -f "$agent" ] || continue
-  grep -qE '^tools: *[^ ]' <<<"$(frontmatter "$agent")" ||
+  header="$(frontmatter "$agent")"
+  grep -qE '^tools: *[^ ]' <<<"$header" ||
     fail "$(basename "$agent") should list its tools, or it inherits every tool"
+  # The Agent tool picks a subagent by its name, so a copy still named reviewer could answer for it.
+  grep -qx 'name: reviewer' <<<"$header" && reviewers=$((reviewers + 1))
 done
+[ "$reviewers" -eq 1 ] || fail "exactly one agent should be named reviewer (found $reviewers)"
 
 if [ -f "$REVIEWER" ]; then
   header="$(frontmatter "$REVIEWER")"
   grep -qx 'name: reviewer' <<<"$header" || fail "reviewer.md should be named reviewer"
   grep -qx 'tools: Read, Grep, Glob' <<<"$header" || fail "reviewer.md tools should be exactly Read, Grep, Glob"
-  grep -qE '^(disallowedTools|permissionMode|mcpServers|hooks):' <<<"$header" &&
-    fail "reviewer.md should not widen its tools or permissions"
+  # An allowlist: other fields (permissionMode, mcpServers, hooks, memory, which adds Write and
+  # Edit) can widen what the reviewer does, and a field Claude Code adds later might too.
+  extra="$(grep -vE '^(name|description|tools|model|effort|color|maxTurns):' <<<"$header")"
+  [ -z "$extra" ] || fail "reviewer.md frontmatter has fields outside the allowlist: $extra"
   grep -q 'skip style' "$REVIEWER" || fail "reviewer.md should say \"skip style\""
 fi
 

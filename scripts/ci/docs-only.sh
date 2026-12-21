@@ -10,7 +10,10 @@ set -uo pipefail
 PATTERNS=('**/*.md' '.agents/**' '.claude/skills/**' '.codex/**' 't3.json')
 
 # is_doc <file>: a leading **/ also matches the repo root; in [[ ]], * already crosses /.
+# A subagent file under .claude/agents is .md but sets that agent's tools, so a PR changing one
+# runs test-claude-agents.sh (push's paths-ignore still skips it on main, after that PR's run).
 is_doc() {
+  [[ "$1" == .claude/agents/* ]] && return 1
   for pattern in "${PATTERNS[@]}"; do
     # shellcheck disable=SC2053 # unquoted: $pattern is a glob
     [[ "$1" == ${pattern#\*\*/} ]] && return 0

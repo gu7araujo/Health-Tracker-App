@@ -29,6 +29,9 @@ expect 1 README.md "HealthTracker/My View.swift"
 expect 1 "a b.md.swift"
 expect 1 .claude/settings.json
 expect 1 .claude/hooks/format-swift.sh
+# Subagent files are .md but set an agent's tools: PRs run test-claude-agents.sh on them.
+expect 1 .claude/agents/reviewer.md
+expect 1 README.md .claude/agents/reviewer.md
 expect 1 .github/workflows/ci.yml
 expect 1 notes.mdx
 # An empty list is a failed or empty diff: CI runs rather than skipping on nothing.

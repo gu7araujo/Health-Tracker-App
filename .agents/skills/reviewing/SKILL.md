@@ -9,13 +9,13 @@ A diff is reviewed by **passes** (one reviewer, one run), chosen by its risk **t
 
 ## 1. Pick the tier
 
-The tier is set by the riskiest path the diff touches. A diff of only files matching the `paths-ignore` list in `.github/workflows/ci.yml` is Docs, even under a High path.
+The tier is set by the riskiest path the diff touches. A diff of only files `scripts/ci/docs-only.sh` calls docs (CI's `paths-ignore`, minus `.claude/agents/`) is Docs, even under a High path.
 
 | Tier | Diff touches | Passes |
 |---|---|---|
 | Docs | only docs or agent config (CI's `paths-ignore`) | `code-review` at `low` |
 | Standard | app or test code | Specialist, `code-review` at `high`, then Codex |
-| High | persisted types (`Domain/Entities/`, `Data/`), the frozen intent contract (`Presentation/Intents/`), `HealthTracker.entitlements`, `Info.plist`, and the guardrails (`.github/`, `.githooks/`, `scripts/`, `.claude/settings.json`, `.claude/hooks/`, `.swiftlint.yml`, `.periphery.yml`) | Standard with `code-review` at `xhigh`, plus `security-review` |
+| High | persisted types (`Domain/Entities/`, `Data/`), the frozen intent contract (`Presentation/Intents/`), `HealthTracker.entitlements`, `Info.plist`, and the guardrails (`.github/`, `.githooks/`, `scripts/`, `.claude/settings.json`, `.claude/hooks/`, `.claude/agents/`, `.swiftlint.yml`, `.periphery.yml`) | Standard with `code-review` at `xhigh`, plus `security-review` |
 
 **Done when:** every path in `git diff --name-only origin/main...` (plus uncommitted files) is placed in a tier, and the highest one is named.
 
@@ -23,8 +23,16 @@ The tier is set by the riskiest path the diff touches. A diff of only files matc
 
 Run every pass of the tier.
 
-- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so first write the diff to a file: `mkdir -p build/review && git add -A -N && git diff "$(git merge-base origin/main HEAD)" > build/review/review.diff`. Brief it cold with that path, the tier, the pass and the [pass contract](#the-pass-contract) below. It runs no skills either: a `code-review` pass is a correctness brief with the level as the Agent call's `effort`, and a `security-review` pass is a security brief at `xhigh`. A harness that can't start the `reviewer` agent (Codex) runs the pass in a fresh subagent with the same brief, and the report says so.
-- **Specialist pass** (Standard and High), before `code-review`: one `reviewer` per specialist skill the diff's paths call for, briefed with that skill's folder (repo skills in `.agents/skills/<name>/`; plugin skills by `find ~/.claude/plugins/cache -name SKILL.md -path '*<name>*'`), which it reads and reviews the diff against, citing the skill reference behind each finding. Paths to skills: `Presentation/` Views → `swiftui-specialist` (+ `swiftui-whats-new-27` for iOS 27 APIs); `Presentation/Intents/` → `app-intents-specialist` (+ `app-intents-whats-new-27`); `HealthTrackerTests/` → `swift-testing-expert:swift-testing-expert`; actors, `Sendable` or `Task` code → `swift-concurrency:swift-concurrency`.
+- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so first write the diff, new files included, to a file, through a copy of the index so yours stays as it was:
+
+  ```bash
+  mkdir -p build/review && cp "$(git rev-parse --git-path index)" build/review/index
+  GIT_INDEX_FILE=build/review/index git add -A -N
+  GIT_INDEX_FILE=build/review/index git diff "$(git merge-base origin/main HEAD)" > build/review/review.diff
+  ```
+
+  Brief it cold with that path, the tier, the pass and the [pass contract](#the-pass-contract) below. It runs no skills either: a `code-review` pass is a correctness brief with the level as the Agent call's `effort`, and a `security-review` pass is a security brief at `xhigh`. A harness that can't start the `reviewer` agent (Codex) runs the pass in a fresh subagent with the same brief, and the report says so.
+- **Specialist pass** (Standard and High), before `code-review`: one `reviewer` per specialist skill the diff's paths call for, briefed with that skill's folder (repo skills in `.agents/skills/<name>/`; a plugin skill in the newest version folder of `find ~/.claude/plugins/cache -name SKILL.md -path '*/<skill>/*'`, `<skill>` being the part after the colon), which it reads and reviews the diff against, citing the skill reference behind each finding. Paths to skills: `Presentation/` Views → `swiftui-specialist` (+ `swiftui-whats-new-27` for iOS 27 APIs); `Presentation/Intents/` → `app-intents-specialist` (+ `app-intents-whats-new-27`); `HealthTrackerTests/` → `swift-testing-expert:swift-testing-expert`; actors, `Sendable` or `Task` code → `swift-concurrency:swift-concurrency`.
 - **Codex**: under T3 Code, a `delegate_task` to a Codex model, briefed like a Claude pass (`parallel-agents`, harness routing). Elsewhere it runs when `codex` is on the `PATH` (cloud sessions lack it: say so in the report):
 
   ```bash
