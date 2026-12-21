@@ -121,7 +121,7 @@ struct UpdateDayDataUseCaseTests {
 private final class FirstReadFailsDataSource: LocalDataSourceProtocol {
     private(set) var stored: [RecordedDayData]
     private var loadCount = 0
-    private var lastLoadFailed = false
+    private(set) var lastLoadCouldNotRead = false
 
     init(stored: [RecordedDayData]) {
         self.stored = stored
@@ -129,14 +129,14 @@ private final class FirstReadFailsDataSource: LocalDataSourceProtocol {
 
     func load() -> [RecordedDayData] {
         loadCount += 1
-        lastLoadFailed = loadCount == 1
-        return lastLoadFailed ? [] : stored
+        lastLoadCouldNotRead = loadCount == 1
+        return lastLoadCouldNotRead ? [] : stored
     }
 
     func save(_ days: [RecordedDayData]) -> Bool {
-        if !lastLoadFailed {
+        if !lastLoadCouldNotRead {
             stored = days
         }
-        return !lastLoadFailed
+        return !lastLoadCouldNotRead
     }
 }

@@ -232,9 +232,13 @@ struct DataMigration {
         reSave(cloudSource.load(), with: format, markingDone: key)
     }
 
-    /// Re-saves the days in the current format, then marks the migration done. A save that doesn't
-    /// write leaves it pending, so it runs again on the next launch.
+    /// Re-saves the days in the current format, then marks the migration done. A load that couldn't
+    /// read the file, or a save that doesn't write, leaves it pending, so it runs again on the next launch.
     private func reSave(_ days: [RecordedDayData], with format: String, markingDone key: String) {
+        guard !cloudSource.lastLoadCouldNotRead else {
+            logger.error("Couldn't read the data file to re-save it; will retry next launch")
+            return
+        }
         if days.isEmpty {
             logger.debug("No data to migrate")
         } else if cloudSource.save(days) {

@@ -16,6 +16,9 @@ protocol LocalDataSourceProtocol {
     /// - Returns: Whether it wrote the days; `false` when it skipped or failed the write.
     @discardableResult
     func save(_ days: [RecordedDayData]) -> Bool
+    /// Whether the last `load` couldn't read the stored data, so its empty result says nothing
+    /// about what is stored.
+    var lastLoadCouldNotRead: Bool { get }
 }
 
 /// iCloud Drive implementation of local data storage.
@@ -35,7 +38,7 @@ final class ICloudDriveDataSource: LocalDataSourceProtocol {
     private let localDirectory: URL
     /// Set when the last load could not read the data file (a read error, or a coordination
     /// error before the read), so it returned no days and a save could replace the whole history.
-    private var lastLoadCouldNotRead = false
+    private(set) var lastLoadCouldNotRead = false
 
     init(
         logger: LoggerProtocol = LoggerFactory.dataLogger(category: "Storage.iCloud"),

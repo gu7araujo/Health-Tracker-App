@@ -283,6 +283,16 @@ struct DataMigrationTests {
 // MARK: - run() orchestration and the UserDefaults flag store
 
 extension DataMigrationTests {
+    /// A flag store where every migration but `pendingKey` is done.
+    private func flagsWithOnlyPending(_ pendingKey: String) -> MockMigrationFlagStore {
+        MockMigrationFlagStore(done: Set([
+            DataMigration.iCloudMigrationKey,
+            DataMigration.durationMigrationKey,
+            DataMigration.mealItemsMigrationKey,
+            DataMigration.workoutIntensityMigrationKey
+        ]).subtracting([pendingKey]))
+    }
+
     @Test("When a file migration is pending and the backup fails, no file migration runs")
     func run_skipsFileMigrations_whenBackupFails() throws {
         let cloud = MockLocalDataSource()
@@ -342,13 +352,7 @@ extension DataMigrationTests {
         let days = try recordedDays()
         let cloud = MockLocalDataSource()
         cloud.loadResult = days
-        let allKeys: Set = [
-            DataMigration.iCloudMigrationKey,
-            DataMigration.durationMigrationKey,
-            DataMigration.mealItemsMigrationKey,
-            DataMigration.workoutIntensityMigrationKey
-        ]
-        let flags = MockMigrationFlagStore(done: allKeys.subtracting([pendingKey]))
+        let flags = flagsWithOnlyPending(pendingKey)
 
         makeMigration(cloud: cloud, flags: flags, backUp: {
             backupCalled = true
@@ -356,6 +360,32 @@ extension DataMigrationTests {
         }).run()
 
         #expect(backupCalled)
+        #expect(cloud.saveCalledWith == days)
+        #expect(flags.isDone(pendingKey))
+    }
+
+    @Test(
+        "A file migration whose load couldn't read the file stays pending and runs on the next launch",
+        arguments: FileMigration.allCases
+    )
+    func run_leavesFileMigrationPending_whenLoadCouldNotRead(pending: FileMigration) throws {
+        let pendingKey = pending.key
+        let cloud = MockLocalDataSource()
+        cloud.loadCouldNotReadResult = true
+        let flags = flagsWithOnlyPending(pendingKey)
+        let migration = makeMigration(cloud: cloud, flags: flags)
+
+        migration.run()
+
+        try #require(!flags.isDone(pendingKey))
+        #expect(cloud.saveCalledWith == nil)
+
+        let days = try recordedDays()
+        cloud.loadCouldNotReadResult = false
+        cloud.loadResult = days
+
+        migration.run()
+
         #expect(cloud.saveCalledWith == days)
         #expect(flags.isDone(pendingKey))
     }
