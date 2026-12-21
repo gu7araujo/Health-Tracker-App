@@ -23,8 +23,8 @@ The tier is set by the riskiest path the diff touches. A diff of only files matc
 
 Run every pass of the tier.
 
-- **Claude passes** (`code-review`, `security-review`): each in a subagent with fresh context (the Agent tool), briefed as a cold start with the diff's scope, the tier and the [pass contract](#the-pass-contract) below.
-- **Specialist pass** (Standard and High), before `code-review`: one fresh subagent per specialist skill the diff's paths call for, which loads that skill and reviews the diff against it, citing the skill reference behind each finding. Paths to skills: `Presentation/` Views → `swiftui-specialist` (+ `swiftui-whats-new-27` for iOS 27 APIs); `Presentation/Intents/` → `app-intents-specialist` (+ `app-intents-whats-new-27`); `HealthTrackerTests/` → `swift-testing-expert:swift-testing-expert`; actors, `Sendable` or `Task` code → `swift-concurrency:swift-concurrency`.
+- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so first write the diff to a file: `mkdir -p build/review && git add -A -N && git diff "$(git merge-base origin/main HEAD)" > build/review/review.diff`. Brief it cold with that path, the tier, the pass and the [pass contract](#the-pass-contract) below. It runs no skills either: a `code-review` pass is a correctness brief with the level as the Agent call's `effort`, and a `security-review` pass is a security brief at `xhigh`. A harness that can't start the `reviewer` agent (Codex) runs the pass in a fresh subagent with the same brief, and the report says so.
+- **Specialist pass** (Standard and High), before `code-review`: one `reviewer` per specialist skill the diff's paths call for, briefed with that skill's folder (repo skills in `.agents/skills/<name>/`; plugin skills by `find ~/.claude/plugins/cache -name SKILL.md -path '*<name>*'`), which it reads and reviews the diff against, citing the skill reference behind each finding. Paths to skills: `Presentation/` Views → `swiftui-specialist` (+ `swiftui-whats-new-27` for iOS 27 APIs); `Presentation/Intents/` → `app-intents-specialist` (+ `app-intents-whats-new-27`); `HealthTrackerTests/` → `swift-testing-expert:swift-testing-expert`; actors, `Sendable` or `Task` code → `swift-concurrency:swift-concurrency`.
 - **Codex**: under T3 Code, a `delegate_task` to a Codex model, briefed like a Claude pass (`parallel-agents`, harness routing). Elsewhere it runs when `codex` is on the `PATH` (cloud sessions lack it: say so in the report):
 
   ```bash
@@ -43,7 +43,7 @@ Check each finding against the code before acting on it. A real one gets fixed (
 
 ## 4. Converge
 
-Later rounds re-review only the fixes: `code-review` at the tier's level, in a fresh subagent, on the lines the fixes changed. Stop when a round returns "No issues". After three rounds that still produce findings, stop and rethink the approach with the user instead of starting a fourth.
+Later rounds re-review only the fixes: `code-review` at the tier's level, in a fresh `reviewer`, on the lines the fixes changed. Stop when a round returns "No issues". After three rounds that still produce findings, stop and rethink the approach with the user instead of starting a fourth.
 
 **Done when:** a round returns "No issues", or the user has the three rounds' findings and the question of how to proceed.
 
@@ -53,6 +53,6 @@ What every pass, Claude or Codex, is held to. Put it in each brief; follow it wh
 
 - **Scope:** review the diff; skip the root `AGENTS.md`'s main-session steps (`unslop`, the Workflow).
 - **Criteria:** the conventions in the root `AGENTS.md`, plus the `<rule_N>` blocks and conventions in the `AGENTS.md` of each directory the diff touches. Read those first: they don't load on their own. A broken rule is a finding.
-- **Report bugs and rule breaks.** Format, lint, unused code and the fitness checks belong to `scripts/quality`, which enforces them; leave those, `build/` and `.swiftlint-baseline.json` to it.
+- **Report bugs and rule breaks, skip style.** Format, lint, unused code and the fitness checks belong to `scripts/quality`, which enforces them; leave those, `build/` and `.swiftlint-baseline.json` to it.
 - **Mark pre-existing problems** (in lines the diff doesn't touch) as such.
 - **Format:** open with the finding count, or "No issues"; cite `file:line` for every finding.
