@@ -343,6 +343,8 @@ deny() {
   raw="$("$HOOKS/$1" <<<"$2" 2>&1)"
   code=$?
   out="$(jq -r '.hookSpecificOutput | "\(.permissionDecision) \(.permissionDecisionReason)"' <<<"$raw" 2>/dev/null || printf '%s' "$raw")"
+  # A denying hook blocks the call on any exit but 0 (onFailure "block"), so it allows and denies with 0.
+  [ "$code" -eq 0 ] || fail "$1 should exit 0 (got $code): $raw"
 }
 skill_input() { # skill_input <skill> <session> [agent]
   jq -n --arg skill "$1" --arg session "$2" --arg agent "${3:-}" \
@@ -788,8 +790,8 @@ denying="$(grep -l 'permissionDecision: "deny"' "$HOOKS"/*.sh | xargs -n1 basena
 [ -n "$denying" ] || fail "no denying hook found in $HOOKS"
 EMPTY="$WORK/no-hooks"
 mkdir -p "$EMPTY"
-while IFS=$'\t' read -r command on_failure; do
-  script="$(grep -o '[a-z-]*\.sh' <<<"$command" | head -1)"
+while IFS=$'\x1f' read -r command on_failure; do
+  script="$(grep -o '[^/"]*\.sh' <<<"$command" | head -1)"
   if grep -qx "$script" <<<"$denying"; then
     [ "$on_failure" = block ] || fail "$script should set onFailure \"block\" (got ${on_failure:-unset})"
     CLAUDE_PROJECT_DIR="$EMPTY" bash -c "$command" </dev/null >/dev/null 2>&1 &&
@@ -797,7 +799,7 @@ while IFS=$'\t' read -r command on_failure; do
   else
     [ -z "$on_failure" ] || fail "only denying hooks should set onFailure: $script has $on_failure"
   fi
-done < <(jq -r '.hooks[][] | .hooks[] | [.command, .onFailure // ""] | @tsv' "$SETTINGS")
+done < <(jq -r '.hooks[][] | .hooks[] | [.command // "", .onFailure // ""] | join("\u001f")' "$SETTINGS")
 # A denying hook whose jq is missing or broken can't read its input: it fails (non-zero, so
 # onFailure blocks) instead of reading the empty fields as nothing to refuse.
 mkdir -p "$WORK/broken-jq"
