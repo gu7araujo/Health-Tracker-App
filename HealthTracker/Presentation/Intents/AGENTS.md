@@ -23,7 +23,7 @@ Before changing an intent, call `Skill("app-intents-specialist")` (+ `app-intent
 </rule_4>
 
 <rule_5>
-**RUN-TIME TEXT IS RESOLVED IN THE APP** — Siri and Shortcuts look a key up in their own process and language, which can differ from the app's (on the iOS 27 simulator the Shortcuts runner reads no preferences and shows English). So every dialog, prompt (`requestValueDialog`, `requestDisambiguationDialog`, `needsValueError`) and error message goes through `LocalizedStringResource.resolvedInApp`, built by a static on the intent (`LogMoodIntent.dialog(for:)`, `AddMealIntent.itemsPrompt`) and tested with `readByForeignHost`. Static metadata (titles, parameter names, summaries) is read by the system from the build and stays keyed.
+Run-time text is resolved in the app: Siri and Shortcuts look a key up in their own process and language, which can differ from the app's (on the iOS 27 simulator the Shortcuts runner reads no preferences and shows English). So every dialog, prompt (`requestValueDialog`, `requestDisambiguationDialog`, `needsValueError`) and error message goes through `LocalizedStringResource.resolvedInApp`, built by a static on the intent (`LogMoodIntent.dialog(for:)`, `AddMealIntent.itemsPrompt`) and tested with `readByForeignHost`. Static metadata (titles, parameter names, summaries) is read by the system from the build and stays keyed. Enforced by SwiftLint rule `intent_text_resolved_in_app`.
 </rule_5>
 
 ## Conventions

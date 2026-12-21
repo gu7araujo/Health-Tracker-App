@@ -19,7 +19,7 @@ Every change follows three stages, in order. Most rules below already live in a 
 
 ## Laziness Protocol
 
-* One decision lives in one place. `DayData.status` is the only home of the day rating, and `HealthTracker/Domain/AGENTS.md` **Health Status** is the only description of it. A second copy of a threshold, a mapping or a string key drifts: call the one home instead.
+* One decision lives in one place. `DayData.status` is the only home of the day rating and its thresholds; `HealthTracker/Domain/AGENTS.md` **Health Status** points there instead of restating them. A second copy of a threshold, a mapping or a string key drifts: call the one home instead.
 * Ship the smallest edit that solves the problem: the root `AGENTS.md` **Simplest thing** and **Surgical** bullets.
 
 ## Foundational Thinking
