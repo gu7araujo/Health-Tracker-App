@@ -29,9 +29,9 @@ Read, in this order (most catches live in the first two, since PRs are often squ
 5. **CI's numbers**: `gh run view <id> --log | grep -E 'coverage|Per-file|gates passed'` on the PR's last run, against the PR body's local table and `scripts/quality-thresholds.env`.
 6. **Local review logs**, when the session kept them (Codex output, verifier notes in its scratch directory).
 
-Then sweep the standing lists once per retro: `scripts/quality --full` reports stale entries in `scripts/coverage-exceptions.txt` and the `scripts/fitness/*-exceptions.txt` lists (run it if its output is unavailable); the `.swiftlint-baseline.json` count needs a manual sweep. Check README's gate table against `scripts/quality --help` and the current gate rows. Ask the user to run `/doctor prompt-audit` (a command the user types, not one you can call) and paste its report: each contradiction between instruction files, instruction written for an older model, or reference to a missing file or command is a catch, with the report as its evidence.
+Then sweep the standing lists once per retro: `scripts/quality --full` reports stale entries in `scripts/coverage-exceptions.txt` and the `scripts/fitness/*-exceptions.txt` lists (run it if its output is unavailable); the `.swiftlint-baseline.json` count needs a manual sweep. Check README's gate table against `scripts/quality --help` and the current gate rows. Ask the user to run `/doctor prompt-audit` in this session (a command the user types, not one you can call), and save its report to `build/retro/prompt-audit.md`. Leave its proposed edits unapplied: each contradiction between instruction files, instruction written for an older model, or reference to a missing file or command is a catch, with that file as its evidence.
 
-**Done when:** every PR in the range has each of the six sources read, the prompt audit's report is in hand (or the user declined it), and each catch is one row with its evidence (PR, commit sha, run id or log file), or the PR is noted as "no catches".
+**Done when:** every PR in the range has each of the six sources read, `build/retro/prompt-audit.md` holds the audit's report (or the report says the user declined it or could not be asked), and each catch is one row with its evidence (PR, commit sha, run id or log file), or the PR is noted as "no catches".
 
 ## 2. Classify each catch
 
@@ -49,7 +49,7 @@ A catch can take two classes (a regression test exists, but the rule behind it i
 
 **Exit rule.** A retro that only feeds the next retro is a loop, so cap what it proposes:
 
-- Propose an action only for a catch backed by one of: the same catch seen at least twice, a red CI run, or a user correction. Record every other catch as "leave it".
+- Propose an action only for a catch backed by one of: the same catch seen at least twice, a red CI run, a user correction, or a prompt-audit contradiction between instruction files. Record every other catch as "leave it".
 - Propose at most 3 actions per retro, the most valuable first; the rest wait for a later retro to see them again.
 - "No action" is a valid result: when no catch clears the bar, report the table with every row "leave it" and stop.
 

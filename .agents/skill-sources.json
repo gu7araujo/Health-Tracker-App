@@ -181,7 +181,7 @@
       "source": "SKILL.md",
       "upstream": "unclebob/ub-mode@3da62bf",
       "base": "2799c3f",
-      "edits": "fitted to HealthTracker: upstream headings kept, each rule pointed at the repo doc, skill or check that holds it; crapper, dryer and mutator deferred to docs/decisions/0005; push to the main line replaced by a PR the user merges"
+      "edits": "fitted to HealthTracker: upstream headings kept, each rule pointed at the repo doc, skill or check that holds it; crapper, dryer and mutator deferred to docs/decisions/0005; push to the main line replaced by a PR the user merges; worktree cleanup asked of the user, since cleanup-worktrees is user-invoked"
     },
     "unslop": {
       "origin": "copy",

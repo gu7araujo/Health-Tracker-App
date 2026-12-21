@@ -1,6 +1,6 @@
 ---
 name: cleanup-worktrees
-description: Clean up what finished git worktrees leave on this Mac - the worktrees in .claude/worktrees and ~/.t3/worktrees, their HT-<branch> simulators and their Xcode DerivedData folders. Use when asked to clean up worktrees, simulators or DerivedData, or to free disk space after parallel agents.
+description: Clean up what finished git worktrees leave on this Mac - the worktrees in .claude/worktrees and ~/.t3/worktrees, their HT-<branch> simulators and their Xcode DerivedData folders.
 disable-model-invocation: true
 ---
 

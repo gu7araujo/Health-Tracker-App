@@ -134,7 +134,7 @@ The `tdd` skill. When an honest test is impractical (no seam reaches the behavio
 
 ## Worktree Cleanup
 
-* The user runs `/cleanup-worktrees`: it deletes, so only the user starts it. Uncommitted work waits for the user's decision.
+* Once your worktree's PR has merged, ask the user to run `/cleanup-worktrees`: it deletes, so only the user starts it.
 
 ## Commit and Push
 
