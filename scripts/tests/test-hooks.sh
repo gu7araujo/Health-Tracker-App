@@ -7,7 +7,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 FIXTURES="$ROOT/scripts/tests/fixtures/hooks"
 WORK="$(mktemp -d "${TEST_TMPDIR:-${TMPDIR:-/tmp}}/test-hooks.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE SKIP_QUALITY QUALITY_CMD
+# CLAUDECODE too: run from a Claude Code session, the hook would refuse the QUALITY_CMD seam below.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE SKIP_QUALITY QUALITY_CMD CLAUDECODE
 
 # A repo with one commit on main (made before the hooks were enabled),
 # the hooks and the tools-path helper they source copied in, and a bare "origin" remote.
@@ -264,6 +265,19 @@ test_push_of_a_branch_other_than_head_is_refused() {
   [ -z "$(git ls-remote origin refs/heads/feat/b)" ] || { echo "feat/b reached the remote"; return 1; }
 }
 
+# The agent can't take the SKIP_QUALITY half of that advice, so its session isn't given it.
+test_push_of_a_branch_other_than_head_in_an_agent_session_suggests_only_checking_it_out() {
+  new_repo push-other-agent
+  fake_uname Darwin
+  git switch -q -c feat/b
+  git commit -q --allow-empty -m "b only"
+  git switch -q -c feat/a main
+  local out
+  if out="$(CLAUDECODE=1 git push origin feat/b 2>&1)"; then echo "push of feat/b from feat/a succeeded"; return 1; fi
+  [[ "$out" == *"check it out first."* ]] || { echo "missing message: $out"; return 1; }
+  [[ "$out" != *SKIP_QUALITY* ]] || { echo "agent told to use SKIP_QUALITY: $out"; return 1; }
+}
+
 test_push_of_an_annotated_tag_on_head_runs_the_quality_command() {
   new_repo push-tag
   git switch -q -c feat/tag
@@ -325,6 +339,33 @@ test_skip_quality_skips_the_gate_with_a_warning() {
   [[ "$out" == *"SKIP_QUALITY"*"CI re-runs the gate only on an open PR"*"not on docs-only changes"* ]] ||
     { echo "missing warning: $out"; return 1; }
   [[ "$out" != *"until CI exists"* ]] || { echo "warning says CI does not exist: $out"; return 1; }
+}
+
+# A Claude Code session (CLAUDECODE=1) may neither skip the gate nor swap in another command.
+test_agent_session_push_refuses_skip_quality_and_quality_cmd() {
+  new_repo push-agent
+  git switch -q -c feat/agent
+  stub "$WORK/quality" "$WORK/quality-ran" 0
+  local out env
+  for env in SKIP_QUALITY=1 QUALITY_CMD=true "QUALITY_CMD=$WORK/quality"; do
+    if out="$(env CLAUDECODE=1 "$env" git push -q origin feat/agent 2>&1)"; then
+      echo "agent push with $env succeeded"; return 1
+    fi
+    [[ "$out" == *"refusing ${env%%=*} in a Claude Code session"* ]] || { echo "missing message for $env: $out"; return 1; }
+  done
+  [ ! -e "$WORK/quality-ran" ] || { echo "QUALITY_CMD ran in an agent session"; return 1; }
+  [ -z "$(git ls-remote origin refs/heads/feat/agent)" ] || { echo "branch reached the remote"; return 1; }
+}
+
+# A cloud agent (Linux, no Xcode) pushes with neither variable set: the gate is skipped with the CI pointer, not refused.
+test_agent_session_push_from_linux_skips_the_gate_and_pushes() {
+  new_repo push-agent-linux
+  fake_uname Linux
+  git switch -q -c feat/cloud
+  local out
+  out="$(CLAUDECODE=1 git push -q origin feat/cloud 2>&1)" || { echo "agent push from Linux failed: $out"; return 1; }
+  [[ "$out" == *"Linux has no Xcode"*"dispatch CI on this branch"* ]] || { echo "missing CI pointer: $out"; return 1; }
+  [ -n "$(git ls-remote origin refs/heads/feat/cloud)" ] || { echo "branch not pushed"; return 1; }
 }
 
 test_commit_with_staged_strings_runs_fitness_and_is_refused_on_violations() {

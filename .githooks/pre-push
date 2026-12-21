@@ -5,7 +5,8 @@
 # commit other than HEAD. SKIP_QUALITY=1 skips the gate and that check. Off macOS (a Linux
 # cloud session, no Xcode) the default gate can't run, so it and that check are skipped with a pointer to CI;
 # $QUALITY_CMD still runs. A push that sends no code (every ref a delete, or nothing to
-# update) skips the guard and the gate.
+# update) skips the guard and the gate. In a Claude Code session (CLAUDECODE set), a push with
+# SKIP_QUALITY or QUALITY_CMD set is refused: those are for people, not agents.
 set -euo pipefail
 
 sends_code=0
@@ -35,6 +36,16 @@ if [ -x scripts/fitness/persisted-shape-guard.sh ]; then
   scripts/fitness/persisted-shape-guard.sh origin/main </dev/null >&2 || true
 fi
 
+# Claude Code sets CLAUDECODE=1 in its shells: an agent may neither skip the gate nor replace it.
+if [ -n "${CLAUDECODE:-}" ]; then
+  for var in SKIP_QUALITY QUALITY_CMD; do
+    if [ -n "${!var:-}" ]; then
+      echo "pre-push: refusing $var in a Claude Code session: the gate is not the agent's to skip or replace. Unset it and push again." >&2
+      exit 1
+    fi
+  done
+fi
+
 if [ "${SKIP_QUALITY:-}" = "1" ]; then
   echo "pre-push: ⚠️  SKIP_QUALITY=1, skipping the quality gate: CI re-runs the gate only on an open PR, and not on docs-only changes." >&2
   exit 0
@@ -47,7 +58,9 @@ if [ -z "${QUALITY_CMD:-}" ] && [ "$host" != Darwin ]; then
 fi
 
 if [ -n "$other_sha" ]; then
-  echo "pre-push: refusing to push $other_sha: the gate runs on the checked-out HEAD ($head_sha). To push another branch, check it out first, or push with SKIP_QUALITY=1." >&2
+  hint="check it out first"
+  [ -n "${CLAUDECODE:-}" ] || hint="$hint, or push with SKIP_QUALITY=1"
+  echo "pre-push: refusing to push $other_sha: the gate runs on the checked-out HEAD ($head_sha). To push another branch, $hint." >&2
   exit 1
 fi
 
