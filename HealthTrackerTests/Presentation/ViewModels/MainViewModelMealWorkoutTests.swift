@@ -5,7 +5,6 @@
 
 import Foundation
 @testable import HealthTracker
-import Synchronization
 import Testing
 
 @MainActor
@@ -40,16 +39,17 @@ struct MainViewModelMealWorkoutTests {
 
     /// The notification-cancel XPC can block for minutes on a cold `usernotificationsd`;
     /// it must never run on the main thread, or the first save freezes the UI.
-    @Test func addMeal_cancelsNotificationsOffMainThread() async {
+    @Test func addMeal_cancelsNotificationsOffMainThread() async throws {
         let mockNotificationService = MockNotificationService()
         let (viewModel, mockRepository) = createViewModel(notificationService: mockNotificationService)
         mockRepository.loadAllDaysResult = []
         viewModel.loadData()
         viewModel.selectedDate = TestDataBuilder.fixedDate
-        await withCheckedContinuation { continuation in
-            mockNotificationService.onCancelNotifications = { continuation.resume() }
-            viewModel.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
-        }
+        viewModel.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
+
+        let cancellation = try #require(viewModel.reminderCancellation)
+        await cancellation.value
+
         #expect(mockNotificationService.cancelNotificationsRanOnMainThread == false)
     }
 
@@ -65,25 +65,21 @@ struct MainViewModelMealWorkoutTests {
         #expect(viewModel.currentDayData?.meals.isEmpty == true)
     }
 
-    @Test func addMeal_whenSaveDoesNotWrite_keepsReminders() async {
+    @Test func addMeal_whenSaveDoesNotWrite_keepsReminders() async throws {
         let mockNotificationService = MockNotificationService()
         let (viewModel, mockRepository) = createViewModel(notificationService: mockNotificationService)
         viewModel.loadData()
         viewModel.selectedDate = TestDataBuilder.fixedDate
         mockRepository.saveResult = false
         viewModel.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
+        #expect(viewModel.reminderCancellation == nil)
 
         // A later save that writes cancels reminders once: the failed save cancelled none
         mockRepository.saveResult = true
-        let resumed = Mutex(false)
-        await withCheckedContinuation { continuation in
-            mockNotificationService.onCancelNotifications = {
-                if resumed.withLock({ wasResumed in defer { wasResumed = true }; return !wasResumed }) {
-                    continuation.resume()
-                }
-            }
-            viewModel.addMeal(Meal(description: "Lunch", quantity: .small, satisfaction: .fifty))
-        }
+        viewModel.addMeal(Meal(description: "Lunch", quantity: .small, satisfaction: .fifty))
+        let cancellation = try #require(viewModel.reminderCancellation)
+        await cancellation.value
+
         #expect(mockNotificationService.cancelNotificationsIdentifiers.count == 1)
     }
 

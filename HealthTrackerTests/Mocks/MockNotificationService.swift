@@ -74,9 +74,6 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol {
         var removeDeliveredNotificationsCalled = false
         var removeDeliveredNotificationsIdentifiers: [[String]] = []
 
-        /// Called from inside `cancelNotifications`, on whatever thread the caller used.
-        var onCancelNotifications: (@Sendable () -> Void)?
-
         /// Awaited inside `scheduleNotification`, before the request is recorded.
         var onScheduleNotification: (@Sendable () async -> Void)?
     }
@@ -142,14 +139,12 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol {
     }
 
     func cancelNotifications(withIdentifiers identifiers: [String]) {
-        let onCancel = state.withLock {
+        state.withLock {
             $0.cancelNotificationsCalled = true
             $0.cancelNotificationsIdentifiers.append(identifiers)
             $0.cancelNotificationsRanOnMainThread = Thread.isMainThread
             $0.pendingIdentifiers.subtract(identifiers)
-            return $0.onCancelNotifications
         }
-        onCancel?()
     }
 
     func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
