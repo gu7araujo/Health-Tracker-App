@@ -1,0 +1,13 @@
+# Unit tests exempt from scripts/fitness/tests-assert.sh (no #expect, #require or other assertion).
+# One `<repo-relative path>:<function>` per line, then a comment with the reason.
+# Remove an entry once its test asserts or is gone; the check reports stale entries. Never add a test here silently.
+
+# Logger smoke tests: os.Logger returns nothing a test can read, and tests don't assert logger calls
+# (docs/decisions/0004). They are the only unit tests that run the two logger files, which the per-file coverage
+# minimum counts. Whether to keep them is the user's call.
+HealthTrackerTests/Data/Services/LoggerFactoryTests.swift:domainLogger_returnsUsableLogger
+HealthTrackerTests/Data/Services/LoggerFactoryTests.swift:dataLogger_returnsUsableLogger
+HealthTrackerTests/Data/Services/LoggerFactoryTests.swift:presentationLogger_returnsUsableLogger
+HealthTrackerTests/Data/Services/OSLogLoggerTests.swift:allMethods_debugBuild
+HealthTrackerTests/Data/Services/OSLogLoggerTests.swift:allMethods_releaseBuild
+HealthTrackerTests/Data/Services/OSLogLoggerTests.swift:defaultInitializer_logs

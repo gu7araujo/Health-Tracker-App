@@ -149,43 +149,7 @@ struct DayData: Codable, Equatable, Identifiable {
         }
 
         // Collect reasons for moderate or poor status
-        var reasons: [String] = []
-
-        // Check meal issues
-        let mediumMealCount = meals.count(where: { $0.quantity == .medium })
-        let hasLargeMeal = meals.contains { $0.quantity == .large }
-
-        if mediumMealCount >= 3 || hasLargeMeal {
-            reasons.append(NSLocalizedString("day_status_reason.meals_multiple_medium", comment: ""))
-        } else if mediumMealCount == 2 {
-            reasons.append(NSLocalizedString("day_status_reason.meals_two_medium", comment: ""))
-        }
-
-        // Check water issues
-        let waterAmount = water ?? 0
-        if waterAmount < 1.0 {
-            if waterAmount == 0 {
-                reasons.append(NSLocalizedString("day_status_reason.water_none", comment: ""))
-            } else {
-                reasons.append(NSLocalizedString("day_status_reason.water_low", comment: ""))
-            }
-        } else if waterAmount >= 1.0, waterAmount < 1.8 {
-            reasons.append(NSLocalizedString("day_status_reason.water_moderate", comment: ""))
-        }
-
-        // Check workout issues
-        if totalWorkoutDuration == 0 {
-            reasons.append(NSLocalizedString("day_status_reason.workout_none", comment: ""))
-        } else if totalWorkoutDuration < 30 {
-            reasons.append(NSLocalizedString("day_status_reason.workout_insufficient", comment: ""))
-        }
-
-        // Check mood issues
-        if mood == .neutral {
-            reasons.append(NSLocalizedString("day_status_reason.mood_neutral", comment: ""))
-        } else if mood == .sad {
-            reasons.append(NSLocalizedString("day_status_reason.mood_sad", comment: ""))
-        }
+        let reasons = [mealReason, waterReason, workoutReason, moodReason].compactMap(\.self)
 
         // Build final explanation
         let header = currentStatus == .moderate
@@ -197,6 +161,37 @@ struct DayData: Codable, Equatable, Identifiable {
         }
 
         return "\(header): \(reasons.joined(separator: ", "))."
+    }
+
+    // MARK: - Status Reasons
+
+    private var mealReason: String? {
+        let mediumMealCount = meals.count(where: { $0.quantity == .medium })
+        if mediumMealCount >= 3 || meals.contains(where: { $0.quantity == .large }) {
+            return NSLocalizedString("day_status_reason.meals_multiple_medium", comment: "")
+        }
+        return mediumMealCount == 2 ? NSLocalizedString("day_status_reason.meals_two_medium", comment: "") : nil
+    }
+
+    private var waterReason: String? {
+        let waterAmount = water ?? 0
+        if waterAmount == 0 { return NSLocalizedString("day_status_reason.water_none", comment: "") }
+        if waterAmount < 1.0 { return NSLocalizedString("day_status_reason.water_low", comment: "") }
+        return waterAmount < 1.8 ? NSLocalizedString("day_status_reason.water_moderate", comment: "") : nil
+    }
+
+    private var workoutReason: String? {
+        if totalWorkoutDuration == 0 { return NSLocalizedString("day_status_reason.workout_none", comment: "") }
+        guard totalWorkoutDuration < 30 else { return nil }
+        return NSLocalizedString("day_status_reason.workout_insufficient", comment: "")
+    }
+
+    private var moodReason: String? {
+        switch mood {
+        case .neutral: NSLocalizedString("day_status_reason.mood_neutral", comment: "")
+        case .sad: NSLocalizedString("day_status_reason.mood_sad", comment: "")
+        default: nil
+        }
     }
 
     /// Counts how many of the 4 categories (meals, water, workouts, mood) have data.

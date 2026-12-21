@@ -264,11 +264,11 @@ extension ICloudDriveDataSourceTests {
     }
 }
 
-/// File manager that reports `containerURL` as the iCloud ubiquity container.
-private final nonisolated class UbiquityFileManager: FileManager {
-    let containerURL: URL
+/// File manager that reports `containerURL` as the iCloud ubiquity container; `nil` means iCloud is unavailable.
+final nonisolated class UbiquityFileManager: FileManager {
+    let containerURL: URL?
 
-    init(containerURL: URL) {
+    init(containerURL: URL?) {
         self.containerURL = containerURL
         super.init()
     }
@@ -285,7 +285,8 @@ extension ICloudDriveDataSourceTests {
         let container = try makeTempDirectory()
         defer { try? FileManager.default.removeItem(at: container) }
         let dataSource = ICloudDriveDataSource(
-            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: container)
+            // The container's root holds no data file, so there are no local days to bring in
+            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: container), localDirectory: container
         )
         let day = try #require(TestDataBuilder.makeRecordedOptimalDay())
 
@@ -304,7 +305,8 @@ extension ICloudDriveDataSourceTests {
         ICloudDriveDataSource(logger: MockLogger(), directoryOverride: container.appendingPathComponent("Documents"))
             .save([day])
         let dataSource = ICloudDriveDataSource(
-            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: container)
+            // The container's root holds no data file, so there are no local days to bring in
+            logger: MockLogger(), fileManager: UbiquityFileManager(containerURL: container), localDirectory: container
         )
 
         #expect(dataSource.load() == [day])

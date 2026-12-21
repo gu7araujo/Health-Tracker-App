@@ -482,9 +482,16 @@ new_fitness_repo() {
   mkdir -p scripts HealthTracker/Resources/en.lproj HealthTracker/Resources/pt-BR.lproj \
     HealthTracker/Presentation HealthTrackerUITests/Support
   cp -R "$ROOT/scripts/fitness" scripts/fitness
-  : > scripts/fitness/test-mirror-exceptions.txt
   cp "$ROOT/HealthTracker/Presentation/AccessibilityID.swift" HealthTracker/Presentation/
   cp "$ROOT/HealthTrackerUITests/Support/AccessibilityID.swift" HealthTrackerUITests/Support/
+  # Keep only the exception entries for files this repo has, or every other entry reads as stale.
+  local list entry path
+  for list in scripts/fitness/*-exceptions.txt; do
+    while IFS= read -r entry; do
+      path="${entry%%[ :#]*}"
+      if [ -n "$path" ] && [ -f "$path" ]; then printf '%s\n' "$entry"; fi
+    done <"$ROOT/$list" >"$list"
+  done
   echo '"a" = "A";' > HealthTracker/Resources/en.lproj/Localizable.strings
   echo '"a" = "A";' > HealthTracker/Resources/pt-BR.lproj/Localizable.strings
   git add scripts HealthTracker HealthTrackerUITests

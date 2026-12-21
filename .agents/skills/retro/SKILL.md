@@ -29,7 +29,7 @@ Read, in this order (most catches live in the first two, since PRs are often squ
 5. **CI's numbers**: `gh run view <id> --log | grep -E 'coverage|Per-file|gates passed'` on the PR's last run, against the PR body's local table and `scripts/quality-thresholds.env`.
 6. **Local review logs**, when the session kept them (Codex output, verifier notes in its scratch directory).
 
-Then sweep the standing lists once per retro: `scripts/quality --full` reports stale entries in `scripts/coverage-exceptions.txt` and `scripts/fitness/test-mirror-exceptions.txt` (run it if its output is unavailable); the `.swiftlint-baseline.json` count needs a manual sweep. Check README's gate table against `scripts/quality --help` and the current gate rows.
+Then sweep the standing lists once per retro: `scripts/quality --full` reports stale entries in `scripts/coverage-exceptions.txt` and the `scripts/fitness/*-exceptions.txt` lists (run it if its output is unavailable); the `.swiftlint-baseline.json` count needs a manual sweep. Check README's gate table against `scripts/quality --help` and the current gate rows.
 
 **Done when:** every PR in the range has each of the six sources read, and each catch is one row with its evidence (PR, commit sha, run id or log file), or the PR is noted as "no catches".
 

@@ -10,8 +10,8 @@ import Foundation
 /// Use case for requesting notification permissions from the user.
 ///
 /// This Use Case encapsulates the business logic for the notification permission flow.
-/// It coordinates with the NotificationServiceProtocol to handle authorization requests
-/// and status checks without directly depending on iOS frameworks.
+/// It asks the NotificationServiceProtocol for authorization without directly depending
+/// on iOS frameworks.
 ///
 /// ViewModels should use this Use Case rather than importing UserNotifications framework
 /// directly, maintaining Clean Architecture separation of concerns.
@@ -57,19 +57,5 @@ final class RequestNotificationPermissionUseCase {
             logger.error("Failed to request notification permission: \(error.localizedDescription)")
             throw error
         }
-
-        // Future: Could track permission status in analytics
-        // Future: Could persist status in UserDefaults for first-run tracking
-    }
-
-    /// Checks if notification permission is currently authorized.
-    ///
-    /// This method queries the current authorization status without requesting permission.
-    /// Use this to check authorization before scheduling notifications (NOTIF-02 requirement).
-    ///
-    /// - Returns: `true` if authorized, `false` for any other status (denied, notDetermined, etc.)
-    func isAuthorized() async -> Bool {
-        let status = await notificationService.authorizationStatus()
-        return status == .authorized
     }
 }

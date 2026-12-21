@@ -7,6 +7,7 @@
 
 import Foundation
 @testable import HealthTracker
+import Synchronization
 
 /// Mock implementation of LoggerProtocol for unit testing.
 ///
@@ -18,33 +19,51 @@ import Foundation
 /// - Verify specific messages were logged at specific levels
 /// - Check that no errors were logged
 /// - Inspect all captured messages
-final nonisolated class MockLogger: LoggerProtocol, @unchecked Sendable {
+final nonisolated class MockLogger: LoggerProtocol {
     // MARK: - Captured Messages
 
-    private(set) var debugMessages: [String] = []
-    private(set) var infoMessages: [String] = []
-    private(set) var warningMessages: [String] = []
-    private(set) var errorMessages: [String] = []
+    var debugMessages: [String] {
+        messages.withLock { $0.debug }
+    }
+
+    var infoMessages: [String] {
+        messages.withLock { $0.info }
+    }
+
+    var warningMessages: [String] {
+        messages.withLock { $0.warning }
+    }
+
+    var errorMessages: [String] {
+        messages.withLock { $0.error }
+    }
+
+    private struct Messages {
+        var debug: [String] = []
+        var info: [String] = []
+        var warning: [String] = []
+        var error: [String] = []
+    }
 
     /// `CancelNotificationsUseCase` logs from parallel off-main calls.
-    private let lock = NSLock()
+    private let messages = Mutex(Messages())
 
     // MARK: - LoggerProtocol Implementation
 
     func debug(_ message: String) {
-        lock.withLock { debugMessages.append(message) }
+        messages.withLock { $0.debug.append(message) }
     }
 
     func info(_ message: String) {
-        lock.withLock { infoMessages.append(message) }
+        messages.withLock { $0.info.append(message) }
     }
 
     func warning(_ message: String) {
-        lock.withLock { warningMessages.append(message) }
+        messages.withLock { $0.warning.append(message) }
     }
 
     func error(_ message: String) {
-        lock.withLock { errorMessages.append(message) }
+        messages.withLock { $0.error.append(message) }
     }
 
     // MARK: - Test Helpers

@@ -128,4 +128,16 @@ struct MainViewModelWaterMoodTests {
         viewModel.updateMood(.sad)
         #expect(viewModel.currentDayData?.mood == .sad)
     }
+
+    @Test func updateMood_sameMood_skipsSave() throws {
+        let (viewModel, mockRepository) = createViewModel()
+        mockRepository.loadAllDaysResult = []
+        viewModel.loadData()
+        viewModel.selectedDate = TestDataBuilder.fixedDate
+        viewModel.updateMood(.good)
+        try #require(mockRepository.saveCalledWithDays?.first?.dayData.mood == .good)
+        mockRepository.saveCalledWithDays = nil
+        viewModel.updateMood(.good)
+        #expect(mockRepository.saveCalledWithDays == nil)
+    }
 }
