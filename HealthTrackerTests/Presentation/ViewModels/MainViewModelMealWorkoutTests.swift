@@ -39,7 +39,7 @@ struct MainViewModelMealWorkoutTests {
 
     /// The notification-cancel XPC can block for minutes on a cold `usernotificationsd`;
     /// it must never run on the main thread, or the first save freezes the UI.
-    @Test func addMeal_cancelsNotificationsOffMainThread() async {
+    @Test func addMeal_cancelsNotificationsOffMainThread() async throws {
         let mockNotificationService = MockNotificationService()
         let (viewModel, mockRepository) = createViewModel(notificationService: mockNotificationService)
         mockRepository.loadAllDaysResult = []
@@ -47,7 +47,8 @@ struct MainViewModelMealWorkoutTests {
         viewModel.selectedDate = TestDataBuilder.fixedDate
         viewModel.addMeal(Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty))
 
-        await viewModel.reminderCancellation?.value
+        let cancellation = try #require(viewModel.reminderCancellation)
+        await cancellation.value
 
         #expect(mockNotificationService.cancelNotificationsRanOnMainThread == false)
     }
@@ -64,7 +65,7 @@ struct MainViewModelMealWorkoutTests {
         #expect(viewModel.currentDayData?.meals.isEmpty == true)
     }
 
-    @Test func addMeal_whenSaveDoesNotWrite_keepsReminders() async {
+    @Test func addMeal_whenSaveDoesNotWrite_keepsReminders() async throws {
         let mockNotificationService = MockNotificationService()
         let (viewModel, mockRepository) = createViewModel(notificationService: mockNotificationService)
         viewModel.loadData()
@@ -76,7 +77,8 @@ struct MainViewModelMealWorkoutTests {
         // A later save that writes cancels reminders once: the failed save cancelled none
         mockRepository.saveResult = true
         viewModel.addMeal(Meal(description: "Lunch", quantity: .small, satisfaction: .fifty))
-        await viewModel.reminderCancellation?.value
+        let cancellation = try #require(viewModel.reminderCancellation)
+        await cancellation.value
 
         #expect(mockNotificationService.cancelNotificationsIdentifiers.count == 1)
     }
