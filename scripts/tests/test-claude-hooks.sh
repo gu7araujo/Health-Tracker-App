@@ -343,6 +343,8 @@ deny() {
   raw="$("$HOOKS/$1" <<<"$2" 2>&1)"
   code=$?
   out="$(jq -r '.hookSpecificOutput | "\(.permissionDecision) \(.permissionDecisionReason)"' <<<"$raw" 2>/dev/null || printf '%s' "$raw")"
+  # A denying hook blocks the call on any exit but 0 (onFailure "block"), so it allows and denies with 0.
+  [ "$code" -eq 0 ] || fail "$1 should exit 0 (got $code): $raw"
 }
 skill_input() { # skill_input <skill> <session> [agent]
   jq -n --arg skill "$1" --arg session "$2" --arg agent "${3:-}" \
@@ -779,5 +781,36 @@ rm "$GATE/HealthTracker/T.swift"
 hook_wired Stop gate-reminder.sh Stop
 # Subagents (Explore, review passes) are left alone: the orchestrator's own Stop covers the branch.
 jq -e '.hooks | has("SubagentStop")' "$SETTINGS" >/dev/null && fail "gate-reminder should not run on SubagentStop"
+
+# Safety hooks fail closed: a hook that can deny (its script emits permissionDecision
+# "deny") sets onFailure "block", and its command fails when the script is missing, so a missing,
+# crashed or timed-out hook stops the action instead of letting it through. The other hooks
+# (reminders, formatters) keep the default, so a broken one never blocks every call.
+denying="$(grep -l 'permissionDecision: "deny"' "$HOOKS"/*.sh | xargs -n1 basename)"
+[ -n "$denying" ] || fail "no denying hook found in $HOOKS"
+EMPTY="$WORK/no-hooks"
+mkdir -p "$EMPTY"
+while IFS=$'\x1f' read -r command on_failure; do
+  script="$(grep -o '[A-Za-z0-9_.-]*\.sh' <<<"$command" | head -1)"
+  if grep -qx "$script" <<<"$denying"; then
+    [ "$on_failure" = block ] || fail "$script should set onFailure \"block\" (got ${on_failure:-unset})"
+    CLAUDE_PROJECT_DIR="$EMPTY" bash -c "$command" </dev/null >/dev/null 2>&1 &&
+      fail "$script should fail when its script is missing: $command"
+  else
+    [ -z "$on_failure" ] || fail "only denying hooks should set onFailure: $script has $on_failure"
+  fi
+done < <(jq -r '.hooks[][] | .hooks[] | [.command // "", .onFailure // ""] | join("\u001f")' "$SETTINGS")
+# A denying hook whose jq is missing or broken can't read its input: it fails (non-zero, so
+# onFailure blocks) instead of reading the empty fields as nothing to refuse.
+mkdir -p "$WORK/broken-jq"
+printf '#!/bin/sh\nexit 127\n' >"$WORK/broken-jq/jq"
+chmod +x "$WORK/broken-jq/jq"
+broken_jq() { # broken_jq <hook> <input JSON>: the hook should exit non-zero with a failing jq
+  PATH="$WORK/broken-jq:$PATH" "$HOOKS/$1" <<<"$2" >/dev/null 2>&1 &&
+    fail "$1 should fail without a working jq, not allow the call"
+}
+broken_jq skill-required.sh "$(edit_input "$TEST_FILE" jq1)"
+broken_jq swift-bash-edits.sh "$(jq -n --arg cwd "$ROOT" '{hook_event_name: "PreToolUse", tool_name: "Bash",
+  session_id: "jq1", cwd: $cwd, tool_input: {command: "sed -i s/a/b/ x.swift"}}')"
 
 [ "$failures" -eq 0 ]

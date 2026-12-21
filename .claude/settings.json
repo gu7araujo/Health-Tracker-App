@@ -71,7 +71,8 @@
           },
           {
             "type": "command",
-            "command": "hook=\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/skill-required.sh; [ ! -x \"$hook\" ] || \"$hook\""
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/skill-required.sh",
+            "onFailure": "block"
           }
         ]
       },
@@ -88,7 +89,8 @@
           },
           {
             "type": "command",
-            "command": "hook=\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/swift-bash-edits.sh; [ ! -x \"$hook\" ] || \"$hook\""
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/swift-bash-edits.sh",
+            "onFailure": "block"
           },
           {
             "type": "command",
@@ -96,7 +98,8 @@
           },
           {
             "type": "command",
-            "command": "hook=\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/skill-required.sh; [ ! -x \"$hook\" ] || \"$hook\""
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/skill-required.sh",
+            "onFailure": "block"
           }
         ]
       }

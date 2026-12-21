@@ -9,7 +9,9 @@
 # not installed.
 set -uo pipefail
 # shellcheck source=lib.sh
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/lib.sh" || exit 1
+# Fail closed (settings.json sets onFailure "block"): input jq can't read would look like nothing to refuse.
+field .tool_name >/dev/null || exit 1
 
 skills_skill=managing-skills skills_doc=.agents/skill-sources.json
 if [ "$(field .tool_name)" = Bash ]; then
