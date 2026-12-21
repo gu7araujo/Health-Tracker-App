@@ -771,4 +771,23 @@ hook_wired Stop gate-reminder.sh Stop
 # Subagents (Explore, review passes) are left alone: the orchestrator's own Stop covers the branch.
 jq -e '.hooks | has("SubagentStop")' "$SETTINGS" >/dev/null && fail "gate-reminder should not run on SubagentStop"
 
+# Safety hooks fail closed: a hook that can deny (its script emits permissionDecision
+# "deny") sets onFailure "block", and its command fails when the script is missing, so a missing,
+# crashed or timed-out hook stops the action instead of letting it through. The other hooks
+# (reminders, formatters) keep the default, so a broken one never blocks every call.
+denying="$(grep -l 'permissionDecision: "deny"' "$HOOKS"/*.sh | xargs -n1 basename)"
+[ -n "$denying" ] || fail "no denying hook found in $HOOKS"
+EMPTY="$WORK/no-hooks"
+mkdir -p "$EMPTY"
+while IFS=$'\t' read -r command on_failure; do
+  script="$(grep -o '[a-z-]*\.sh' <<<"$command" | head -1)"
+  if grep -qx "$script" <<<"$denying"; then
+    [ "$on_failure" = block ] || fail "$script should set onFailure \"block\" (got ${on_failure:-unset})"
+    CLAUDE_PROJECT_DIR="$EMPTY" bash -c "$command" </dev/null >/dev/null 2>&1 &&
+      fail "$script should fail when its script is missing: $command"
+  else
+    [ -z "$on_failure" ] || fail "only denying hooks should set onFailure: $script has $on_failure"
+  fi
+done < <(jq -r '.hooks[][] | .hooks[] | [.command, .onFailure // ""] | @tsv' "$SETTINGS")
+
 [ "$failures" -eq 0 ]
