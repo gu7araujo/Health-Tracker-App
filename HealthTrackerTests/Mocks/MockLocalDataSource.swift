@@ -18,8 +18,9 @@ final class MockLocalDataSource: LocalDataSourceProtocol, LegacyDataSource {
     var skippedDayCountResult = 0
     /// What `save` returns: `false` stands for a write that was skipped or failed.
     var saveResult = true
-    /// `true` stands for a load that couldn't read the stored data.
-    var lastLoadCouldNotRead = false
+    /// `true` stands for a load that couldn't read the stored data; `load` copies it to `lastLoadCouldNotRead`.
+    var loadCouldNotReadResult = false
+    private(set) var lastLoadCouldNotRead = false
 
     // MARK: - Call Tracking
 
@@ -30,6 +31,7 @@ final class MockLocalDataSource: LocalDataSourceProtocol, LegacyDataSource {
 
     func load() -> [RecordedDayData] {
         loadCalled = true
+        lastLoadCouldNotRead = loadCouldNotReadResult
         return loadResult
     }
 

@@ -204,7 +204,7 @@ extension ICloudDriveDataSourceTests {
         try #require(unreadDays.isEmpty)
         let laterDay = try #require(TestDataBuilder.makeRecordedPoorDay(date: TestDataBuilder.fixedDatePlusOne))
         _ = dataSource.load()
-        #expect(!dataSource.lastLoadCouldNotRead)
+        try #require(!dataSource.lastLoadCouldNotRead)
 
         dataSource.save([day, laterDay])
 

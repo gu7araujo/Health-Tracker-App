@@ -371,7 +371,7 @@ extension DataMigrationTests {
     func run_leavesFileMigrationPending_whenLoadCouldNotRead(pending: FileMigration) throws {
         let pendingKey = pending.key
         let cloud = MockLocalDataSource()
-        cloud.lastLoadCouldNotRead = true
+        cloud.loadCouldNotReadResult = true
         let flags = flagsWithOnlyPending(pendingKey)
         let migration = makeMigration(cloud: cloud, flags: flags)
 
@@ -381,7 +381,7 @@ extension DataMigrationTests {
         #expect(cloud.saveCalledWith == nil)
 
         let days = try recordedDays()
-        cloud.lastLoadCouldNotRead = false
+        cloud.loadCouldNotReadResult = false
         cloud.loadResult = days
 
         migration.run()
