@@ -58,7 +58,9 @@ if [ -z "${QUALITY_CMD:-}" ] && [ "$host" != Darwin ]; then
 fi
 
 if [ -n "$other_sha" ]; then
-  echo "pre-push: refusing to push $other_sha: the gate runs on the checked-out HEAD ($head_sha). To push another branch, check it out first, or push with SKIP_QUALITY=1." >&2
+  hint="check it out first"
+  [ -n "${CLAUDECODE:-}" ] || hint="$hint, or push with SKIP_QUALITY=1"
+  echo "pre-push: refusing to push $other_sha: the gate runs on the checked-out HEAD ($head_sha). To push another branch, $hint." >&2
   exit 1
 fi
 
