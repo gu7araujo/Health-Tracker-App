@@ -6,7 +6,9 @@
 # script that writes files itself (python, swift) passes too.
 set -uo pipefail
 # shellcheck source=lib.sh
-source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/lib.sh" || exit 1
+# Fail closed (settings.json sets onFailure "block"): input jq can't read would look like nothing to refuse.
+field .tool_name >/dev/null || exit 1
 
 checkout="$(git -C "$(field .cwd)" rev-parse --show-toplevel 2>/dev/null)"
 targets="$(awk '{

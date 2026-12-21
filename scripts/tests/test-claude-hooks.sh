@@ -789,5 +789,17 @@ while IFS=$'\t' read -r command on_failure; do
     [ -z "$on_failure" ] || fail "only denying hooks should set onFailure: $script has $on_failure"
   fi
 done < <(jq -r '.hooks[][] | .hooks[] | [.command, .onFailure // ""] | @tsv' "$SETTINGS")
+# A denying hook whose jq is missing or broken can't read its input: it fails (non-zero, so
+# onFailure blocks) instead of reading the empty fields as nothing to refuse.
+mkdir -p "$WORK/broken-jq"
+printf '#!/bin/sh\nexit 127\n' >"$WORK/broken-jq/jq"
+chmod +x "$WORK/broken-jq/jq"
+broken_jq() { # broken_jq <hook> <input JSON>: the hook should exit non-zero with a failing jq
+  PATH="$WORK/broken-jq:$PATH" "$HOOKS/$1" <<<"$2" >/dev/null 2>&1 &&
+    fail "$1 should fail without a working jq, not allow the call"
+}
+broken_jq skill-required.sh "$(edit_input "$TEST_FILE" jq1)"
+broken_jq swift-bash-edits.sh "$(jq -n --arg cwd "$ROOT" '{hook_event_name: "PreToolUse", tool_name: "Bash",
+  session_id: "jq1", cwd: $cwd, tool_input: {command: "sed -i s/a/b/ x.swift"}}')"
 
 [ "$failures" -eq 0 ]
