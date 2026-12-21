@@ -791,7 +791,7 @@ denying="$(grep -l 'permissionDecision: "deny"' "$HOOKS"/*.sh | xargs -n1 basena
 EMPTY="$WORK/no-hooks"
 mkdir -p "$EMPTY"
 while IFS=$'\x1f' read -r command on_failure; do
-  script="$(grep -o '[^/"]*\.sh' <<<"$command" | head -1)"
+  script="$(grep -o '[A-Za-z0-9_.-]*\.sh' <<<"$command" | head -1)"
   if grep -qx "$script" <<<"$denying"; then
     [ "$on_failure" = block ] || fail "$script should set onFailure \"block\" (got ${on_failure:-unset})"
     CLAUDE_PROJECT_DIR="$EMPTY" bash -c "$command" </dev/null >/dev/null 2>&1 &&
