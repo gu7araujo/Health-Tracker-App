@@ -357,6 +357,17 @@ test_agent_session_push_refuses_skip_quality_and_quality_cmd() {
   [ -z "$(git ls-remote origin refs/heads/feat/agent)" ] || { echo "branch reached the remote"; return 1; }
 }
 
+# A cloud agent (Linux, no Xcode) pushes with neither variable set: the gate is skipped with the CI pointer, not refused.
+test_agent_session_push_from_linux_skips_the_gate_and_pushes() {
+  new_repo push-agent-linux
+  fake_uname Linux
+  git switch -q -c feat/cloud
+  local out
+  out="$(CLAUDECODE=1 git push -q origin feat/cloud 2>&1)" || { echo "agent push from Linux failed: $out"; return 1; }
+  [[ "$out" == *"Linux has no Xcode"*"dispatch CI on this branch"* ]] || { echo "missing CI pointer: $out"; return 1; }
+  [ -n "$(git ls-remote origin refs/heads/feat/cloud)" ] || { echo "branch not pushed"; return 1; }
+}
+
 test_commit_with_staged_strings_runs_fitness_and_is_refused_on_violations() {
   new_repo fitness-red
   git switch -q -c feat/strings
