@@ -93,7 +93,7 @@ The always-loaded context (the root file plus about 10,300 characters of skill d
 | B | `.claude/agents/reviewer.md` with read-only tools; `reviewing` routes Claude passes to it; briefs say "skip style" | 18, 28 | gu7araujo/Health-Tracker-App#328 |
 | C | `onFailure: "block"` on the denying PreToolUse hooks; a missing denying hook fails closed | 24 | gu7araujo/Health-Tracker-App#329 |
 | D | Root `AGENTS.md`: scope `tdd`, `ub-mode` and the definition of done; coverage line defers to thresholds; single-test command; less bold | 3, 4, 5, 6 | gu7araujo/Health-Tracker-App#327 |
-| E | Nested `AGENTS.md`: cut architecture restatement and caps on lint-enforced rules | 1, 5 | pending |
+| E | Nested `AGENTS.md`: cut architecture restatement and caps on lint-enforced rules | 1, 5 | gu7araujo/Health-Tracker-App#331 |
 | F | `disable-model-invocation` on `cleanup-worktrees`; complete `skills-lock.json`; `/doctor prompt-audit` in `retro` | 6, 10, 12 | pending |
 | G | `--max-turns` in `.github/workflows/claude.yml` | 32 | pending |
 | H | Measure on the Mac: `/context all`, `/usage`, `/doctor prompt-audit`, Bash hook timing, nested-file loading | Not measured | Mac |
