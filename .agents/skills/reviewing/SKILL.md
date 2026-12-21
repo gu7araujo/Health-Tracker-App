@@ -23,7 +23,7 @@ The tier is set by the riskiest path the diff touches. A diff of only files `scr
 
 Run every pass of the tier.
 
-- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so commit the change (later rounds diff from that commit), then write the diff to a file, one plain command per Bash call (the worktree guard in `parallel-agents`):
+- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so commit the change, new files included (later rounds diff from that commit), then write the diff to a file, one plain command per Bash call (the worktree guard in `parallel-agents`):
 
   ```bash
   mkdir -p build/review
@@ -40,7 +40,7 @@ Run every pass of the tier.
   codex review -c model_reasoning_effort="xhigh" --base origin/main   # section 2 committed the change
   ```
 
-  Pass it no custom prompt. It runs for minutes: give it a 600000 ms timeout.
+  It takes no custom prompt alongside `--base`, so it reviews without the pass contract. It runs for minutes: give it a 600000 ms timeout.
 
 **Done when:** each pass of the tier has returned its findings list, or is named in the report as unavailable.
 
