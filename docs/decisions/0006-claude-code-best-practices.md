@@ -90,7 +90,7 @@ The always-loaded context (the root file plus about 10,300 characters of skill d
 | Package | Change | Rows | PR |
 |---|---|---|---|
 | A | Deny `SKIP_QUALITY` and `QUALITY_CMD`; `.githooks/pre-push` refuses them in an agent session | 22 | gu7araujo/Health-Tracker-App#326 |
-| B | `.claude/agents/reviewer.md` with read-only tools; `reviewing` routes Claude passes to it; briefs say "skip style" | 18, 28 | pending |
+| B | `.claude/agents/reviewer.md` with read-only tools; `reviewing` routes Claude passes to it; briefs say "skip style" | 18, 28 | gu7araujo/Health-Tracker-App#328 |
 | C | `onFailure: "block"` on the denying PreToolUse hooks; a missing denying hook fails closed | 24 | pending |
 | D | Root `AGENTS.md`: scope `tdd`, `ub-mode` and the definition of done; coverage line defers to thresholds; single-test command; less bold | 3, 4, 5, 6 | gu7araujo/Health-Tracker-App#327 |
 | E | Nested `AGENTS.md`: cut architecture restatement and caps on lint-enforced rules | 1, 5 | pending |
