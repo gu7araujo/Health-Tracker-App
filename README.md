@@ -208,7 +208,7 @@ Also opted in: `force_unwrapping`, `implicitly_unwrapped_optional`, `fatal_error
 | Rule | Scope | Fails on | Enforces |
 |---|---|---|---|
 | `domain_no_ui_frameworks` | `HealthTracker/Domain/` | `import SwiftUI`, `UIKit`, `UserNotifications` or `CloudKit`. `DayStatus.swift` and `Mood.swift` are allowlisted for their `color`/`localizedName` affordances | `Domain/AGENTS.md` rule_3 |
-| `presentation_no_data_layer` | `HealthTracker/Presentation/` | Constructing `HealthDataRepository`, `ICloudDriveDataSource`, `UserDefaultsDataSource` or `NotificationService`. The `MainViewModel` convenience init (the composition root) opts out with `swiftlint:disable:next` | `Presentation/AGENTS.md` data flow |
+| `presentation_no_data_layer` | `HealthTracker/Presentation/` | Constructing `HealthDataRepository`, `ICloudDriveDataSource`, `UserDefaultsDataSource` or `NotificationService`. The `MainViewModel` convenience init (the composition root) opts out with `swiftlint:disable:next` | `Presentation/AGENTS.md` intro |
 | `no_hardcoded_locale` | `HealthTracker/` | `Locale(identifier:` or `TimeZone(identifier:` | `Presentation/AGENTS.md` localization |
 | `unit_tests_use_swift_testing` | `HealthTrackerTests/` | `import XCTest` | `HealthTrackerTests/AGENTS.md` rule_1 |
 | `ui_tests_no_testable_import` | `HealthTrackerUITests/` | `@testable import` | `HealthTrackerUITests/AGENTS.md` rule_1 |

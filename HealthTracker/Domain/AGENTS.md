@@ -4,7 +4,7 @@ The business core: strongly-typed entities, the abstractions the outer layers de
 
 ## Health Status
 
-`DayData.status` (`Entities/DayData.swift`) is the app's core rule and the only home of its tiers and thresholds: read them there, and change a threshold there and in its boundary tests rather than copying it. Two choices the code shows only by omission: `Meal.Satisfaction` never affects the rating (only meal size counts), and no workout total is a poor signal on its own.
+`DayData.status` (`Entities/DayData.swift`) is the app's core rule and the only home of its tiers and thresholds: read them there, and change a threshold there and in its boundary tests rather than copying it. Two choices to keep when changing it: `Meal.Satisfaction` never affects the rating (only meal size counts), and no workout total is a poor signal on its own.
 
 ## Rules
 
