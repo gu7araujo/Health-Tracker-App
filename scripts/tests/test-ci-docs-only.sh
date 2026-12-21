@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # scripts/ci/docs-only.sh exits 0 only when every file in a NUL-separated list is docs or agent
-# config, and its patterns are ci.yml's push paths-ignore, the one definition of "docs-only".
+# config (a .claude/agents file excepted), and its patterns are ci.yml's push paths-ignore, the one
+# definition of "docs-only".
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -29,6 +30,9 @@ expect 1 README.md "HealthTracker/My View.swift"
 expect 1 "a b.md.swift"
 expect 1 .claude/settings.json
 expect 1 .claude/hooks/format-swift.sh
+# Subagent files are .md but set an agent's tools: PRs run test-claude-agents.sh on them.
+expect 1 .claude/agents/reviewer.md
+expect 1 README.md .claude/agents/reviewer.md
 expect 1 .github/workflows/ci.yml
 expect 1 notes.mdx
 # An empty list is a failed or empty diff: CI runs rather than skipping on nothing.

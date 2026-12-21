@@ -7,7 +7,7 @@ The Mac-only gates run on CI, and you run them there yourself. Follow this file 
 3. Find the run with `gh run list --workflow ci.yml --event workflow_dispatch --commit "$(git rev-parse HEAD)"` (it takes a few seconds to appear), and wait for it without ending your turn (~23–35 min): the background wait in `parallel-agents`' harness routing, or a scheduled check-in.
 4. Read each job's result; on red, read the failing step's log (`gh run view <id> --log-failed`), fix, push, and dispatch again.
 
-Before briefing review passes (`reviewing` skill), run `git fetch origin main && git remote set-head origin -a`: a cloud clone's `origin/main` can be out of date and `origin/HEAD` unset, which makes `git diff origin/main...` show other PRs' files and `security-review`'s `git diff origin/HEAD...` fail.
+Before briefing review passes (`reviewing` skill), run `git fetch origin main`: a cloud clone's `origin/main` can be out of date, which makes `git diff origin/main...` and the review diff's `git merge-base origin/main HEAD` take in other PRs' files.
 
 The third-party plugins `.claude/settings.json` enables come from the environment's setup script, a copy of `scripts/cloud-setup`; `swift-lsp` needs Xcode and stays off. When `claude plugin list` lacks one of the others, tell the user instead of working without its skill.
 

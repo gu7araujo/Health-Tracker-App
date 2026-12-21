@@ -11,7 +11,7 @@ The bash tooling behind the quality gate, the git hooks and CI. Each script's he
 - `lib/` — helpers behind `quality`; each file's header names its job. `tools-path.sh` (`prepend_tools_path <root>`, the one build/tools/bin PATH lookup) is also sourced by `doctor`, `tests/run`, `.githooks/pre-commit` and `.claude/hooks/format-swift.sh`.
 - `ci/` — GitHub Actions steps: pinned tool install, Xcode selection, the iOS simulator runtime `--full` needs (`install-simulator-runtime.sh`, the SDK's version for `HealthTrackerIntentsUITests`), the job summary, the docs-only and app-change tests behind the `changes` job (`docs-only.sh`, `app-changes.sh`).
 - `fitness/` — cross-file checks; `fitness/run` runs them all, except `persisted-shape-guard.sh` (warn-only, needs a base ref).
-- `tests/` — a `test-*.sh` per script or config it covers (fixtures in `tests/fixtures/`); `tests/run` picks up every `test-*.sh`. CI runs it in the macOS `test` job, `quality` does not, so run `scripts/tests/run` yourself after a script change.
+- `tests/` — a `test-*.sh` per script or config it covers (fixtures in `tests/fixtures/`); `tests/run` picks up every `test-*.sh`. CI runs it in the macOS `test` job, `quality` does not, so run `scripts/tests/run` yourself after a script or `.claude/agents/` change.
 - `tool-versions.env` — pinned tool and Xcode versions, the iPhone model `lib/simulator.sh` clones for tests, and the iOS runtime build CI's `--full` downloads (`IOS_RUNTIME_BUILD`, bumped with `XCODE_VERSION`).
 - `quality-thresholds.env` — coverage thresholds and ratchets; lowering one is the user's call.
 - `coverage-exceptions.txt`, `fitness/*-exceptions.txt` — exemption lists; editing any of them is the user's call.

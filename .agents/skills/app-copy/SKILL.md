@@ -56,7 +56,7 @@ A new row goes here in the same change that introduces the word.
 
 ## 5. Verify with adversaries
 
-Write en and pt-BR as two natural wordings, never a translation of each other. Then start one fresh-context reviewer per locale, briefed with the proposal, the criteria above and the call sites, with instructions to reject or improve each item (`reviewing` skill, `parallel-agents` for briefing). A native pt-BR reviewer is the only check on agreement, idiom and tone.
+Write en and pt-BR as two natural wordings, never a translation of each other. Then start one fresh-context subagent per locale (a general one: the `reviewer` agent reviews diffs), briefed with the proposal, the criteria above and the call sites, with instructions to reject or improve each item (`reviewing` skill, `parallel-agents` for briefing). A native pt-BR reviewer is the only check on agreement, idiom and tone.
 
 **Done when:** each item has an accept, a change or a rejection from the reviewer of its locale, and your disagreements with a reviewer are written down with the reason.
 

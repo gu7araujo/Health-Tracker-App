@@ -4,7 +4,8 @@ name: CI
 # limits below save wall-clock time (--full ~23–35 min). The Linux lint job gates the macOS test job,
 # superseded runs are cancelled, and docs/agent-config-only changes (push's paths-ignore) skip
 # lint and test. .claude/hooks and .claude/settings*.json still run them (scripts/tests covers
-# them). Every PR runs, so the ci-gate job, the CI check the ruleset requires, always reports.
+# them), and so do .claude/agents files in a PR (scripts/ci/docs-only.sh). Every PR runs, so the
+# ci-gate job, the CI check the ruleset requires, always reports.
 # The test job runs --full (UI and intents UI suites) on pushes to main, manual runs and PRs that
 # touch the app, its tests, the project, the gate or --full's settings (scripts/ci/app-changes.sh);
 # other PRs that run test, such as ones changing only other scripts or CI config, run --fast.
