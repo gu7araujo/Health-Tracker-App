@@ -30,6 +30,10 @@ final class MainViewModel {
     /// Set when the last change wasn't saved, so the screen can tell the user; the alert clears it.
     var saveFailed = false
 
+    /// The reminder cancellation the last written save started, so a caller can await what is
+    /// otherwise fire-and-forget. `nil` until a save writes.
+    @ObservationIgnored private(set) var reminderCancellation: Task<Void, Never>?
+
     // MARK: - Computed Properties
 
     /// Returns the day data for the currently selected date.
@@ -232,7 +236,7 @@ final class MainViewModel {
 
         // Cancel notifications after successful save (NOTIF-11, NOTIF-12)
         // Fire-and-forget: don't await, don't block save flow
-        Task {
+        reminderCancellation = Task {
             await cancelNotificationsUseCase.execute()
             logger.debug("Notification cancellation triggered after save")
         }
