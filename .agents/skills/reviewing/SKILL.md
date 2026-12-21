@@ -23,15 +23,16 @@ The tier is set by the riskiest path the diff touches. A diff of only files `scr
 
 Run every pass of the tier.
 
-- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so first write the diff, new files included, to a file, through a copy of the index so yours stays as it was:
+- **Claude passes** (specialist, `code-review`, `security-review`): each in a fresh `reviewer` agent (`.claude/agents/reviewer.md`), started with the Agent tool's `subagent_type: "reviewer"`. Claude Code limits it to Read, Grep and Glob, because the diff can quote untrusted issue and PR text. It runs no commands, so first write the diff to a file, one plain command per Bash call (the worktree guard in `parallel-agents`):
 
   ```bash
-  mkdir -p build/review && cp "$(git rev-parse --git-path index)" build/review/index
-  GIT_INDEX_FILE=build/review/index git add -A -N
-  GIT_INDEX_FILE=build/review/index git diff "$(git merge-base origin/main HEAD)" > build/review/review.diff
+  mkdir -p build/review
+  git merge-base origin/main HEAD                                # <base>
+  git diff <base> --output=build/review/review.diff             # committed and uncommitted changes
+  git ls-files --others --exclude-standard                      # new files the diff leaves out
   ```
 
-  Brief it cold with that path, the tier, the pass and the [pass contract](#the-pass-contract) below. It runs no skills either: a `code-review` pass is a correctness brief with the level as the Agent call's `effort`, and a `security-review` pass is a security brief at `xhigh`. A harness that can't start the `reviewer` agent (Codex) runs the pass in a fresh subagent with the same brief, and the report says so.
+  Brief it cold with the diff's path, the new files to read whole, the tier, the pass and the [pass contract](#the-pass-contract) below. It runs no skills either: a `code-review` pass is a correctness brief that names the level and what it means (`low`: a few high-confidence findings; `high` and `xhigh`: many, some uncertain), with the same level as the Agent call's `effort`; a `security-review` pass is a security brief at `xhigh`. A harness that can't start the `reviewer` agent (Codex) runs the pass in a fresh subagent with the same brief, and the report says so.
 - **Specialist pass** (Standard and High), before `code-review`: one `reviewer` per specialist skill the diff's paths call for, briefed with that skill's folder (repo skills in `.agents/skills/<name>/`; a plugin skill in the newest version folder of `find ~/.claude/plugins/cache -name SKILL.md -path '*/<skill>/*'`, `<skill>` being the part after the colon), which it reads and reviews the diff against, citing the skill reference behind each finding. Paths to skills: `Presentation/` Views → `swiftui-specialist` (+ `swiftui-whats-new-27` for iOS 27 APIs); `Presentation/Intents/` → `app-intents-specialist` (+ `app-intents-whats-new-27`); `HealthTrackerTests/` → `swift-testing-expert:swift-testing-expert`; actors, `Sendable` or `Task` code → `swift-concurrency:swift-concurrency`.
 - **Codex**: under T3 Code, a `delegate_task` to a Codex model, briefed like a Claude pass (`parallel-agents`, harness routing). Elsewhere it runs when `codex` is on the `PATH` (cloud sessions lack it: say so in the report):
 
@@ -51,7 +52,7 @@ Check each finding against the code before acting on it. A real one gets fixed (
 
 ## 4. Converge
 
-Later rounds re-review only the fixes: `code-review` at the tier's level, in a fresh `reviewer`, on the lines the fixes changed. Stop when a round returns "No issues". After three rounds that still produce findings, stop and rethink the approach with the user instead of starting a fourth.
+Later rounds re-review only the fixes: `code-review` at the tier's level, in a fresh `reviewer`. Commit the state each round reviews; the next round's diff is `git diff <that commit> --output=build/review/review.diff`. Stop when a round returns "No issues". After three rounds that still produce findings, stop and rethink the approach with the user instead of starting a fourth.
 
 **Done when:** a round returns "No issues", or the user has the three rounds' findings and the question of how to proceed.
 
