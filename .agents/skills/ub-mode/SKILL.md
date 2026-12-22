@@ -134,7 +134,7 @@ The `tdd` skill. When an honest test is impractical (no seam reaches the behavio
 
 ## Worktree Cleanup
 
-* Work done in a worktree ends with a **Needs you** (root **Delegating**) asking the user: "after merging, run `/cleanup-worktrees` in Claude Code from the main checkout", even when no status was otherwise due. An orchestrator adds it for each worktree its children worked in. It deletes, so only the user starts it.
+* A session that reports to the user and worked in a worktree, or whose children did, ends its final reply with a **Needs you** (root **Delegating**) asking: "after merging, run `/cleanup-worktrees` in Claude Code from the main checkout", even when no status was otherwise due. It deletes, so only the user starts it.
 
 ## Commit and Push
 
