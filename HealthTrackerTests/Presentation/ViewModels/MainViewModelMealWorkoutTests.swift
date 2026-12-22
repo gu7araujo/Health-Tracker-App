@@ -34,6 +34,7 @@ struct MainViewModelMealWorkoutTests {
         viewModel.addMeal(meal)
         #expect(viewModel.currentDayData?.meals.count == 1)
         #expect(viewModel.currentDayData?.meals.first?.description == "Breakfast")
+        #expect(mockRepository.savedDay?.dayData.meals == [meal])
     }
 
     /// The notification-cancel XPC can block for minutes on a cold `usernotificationsd`;
@@ -175,6 +176,7 @@ struct MainViewModelMealWorkoutTests {
         viewModel.addWorkout(workout)
         #expect(viewModel.currentDayData?.workouts.count == 1)
         #expect(viewModel.currentDayData?.workouts.first?.description == "Run")
+        #expect(mockRepository.savedDay?.dayData.workouts == [workout])
     }
 
     @Test func updateWorkout_modifiesExistingWorkout() {
