@@ -1,0 +1,12 @@
+# Must fail, not crash: the base action runs with no with:, so no turn cap.
+jobs:
+  claude:
+    if: |
+      github.actor == 'gu7araujo' && (
+        contains(github.event.comment.body, '@claude')
+      )
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: anthropics/claude-code-base-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v0.0.63
