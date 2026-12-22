@@ -476,15 +476,21 @@ ruby -ryaml -e '
   exit(!checkouts.empty? && checkouts.all? { |s| (s["with"] || {})["persist-credentials"].to_s == "false" })
 ' "$WORKFLOWS/claude.yml" ||
   fail "claude.yml: the claude job needs a checkout, each with persist-credentials: false, or pushes run as github-actions[bot]"
-# An unattended @claude run needs a turn cap: every step in the claude job running the action passes
-# --max-turns N in its claude_args, so a run that loops stops instead of spending the owner's token.
+# An unattended @claude run needs a turn cap: every step in the claude job running the action (or the
+# base action) passes --max-turns N in its claude_args, so a run that loops stops instead of spending
+# the owner's token. The action drops whole-line # comments, then parses with shell-quote, which reads
+# an inline # to the end of the value, later lines included: only the text before it counts.
 ruby -ryaml -e '
   steps = %w[jobs claude steps].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
   steps = [] unless steps.is_a?(Array)
-  actions = steps.grep(Hash).select { |s| s["uses"].to_s.match?(%r{anthropics/claude-code-action}i) }
-  exit(actions.all? { |s| s["with"].is_a?(Hash) && s["with"]["claude_args"].to_s.match?(/(\A|\s)--max-turns\s+[1-9]\d*(\s|\z)/) })
+  actions = steps.grep(Hash).select { |s| s["uses"].to_s.match?(%r{anthropics/claude-code-(base-)?action}i) }
+  exit(actions.all? do |s|
+    args = (s["with"].is_a?(Hash) ? s["with"]["claude_args"] : nil).to_s
+    args = args.lines.reject { |l| l.lstrip.start_with?("#") }.join.split(/(?:\A|\s)#/, 2).first.to_s
+    args.match?(/(\A|\s)--max-turns\s+[1-9]\d*(\s|\z)/)
+  end)
 ' "$WORKFLOWS/claude.yml" ||
-  fail "claude.yml: every step running anthropics/claude-code-action needs --max-turns N in its claude_args"
+  fail "claude.yml: every step running the Claude action needs --max-turns N in its claude_args"
 
 # The real workflows pass every check, which a check gone blind would too: the fixtures prove each
 # check still catches what it is for, and pass/ that together they accept a clean set. Only on the
@@ -706,7 +712,12 @@ if [ $# -eq 0 ]; then
   fixture claude-checkout-scalar 0
   no_crash
   fixture claude-turns 1
-  must "FAIL: claude.yml: every step running anthropics/claude-code-action needs --max-turns N"
+  must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
+  for dir in claude-turns-comment claude-turns-no-with claude-turns-zero; do
+    fixture "$dir" 1
+    must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
+    no_crash
+  done
   fixture claude-credentials 1
   must "FAIL: claude.yml: the claude job needs a checkout, each with persist-credentials: false"
   fixture claude-no-checkout 1

@@ -51,8 +51,9 @@ jobs:
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
           # prompt: 'Update the pull request description to include a summary of changes.'
 
-          # Cap the unattended run. The longest @claude run so far took 31 turns (a fix across
-          # this workflow and the review's); 60 leaves room for a larger task and stops a loop.
+          # Cap the unattended run. The longest @claude run so far took 31 turns (run 46477983443, a
+          # fix across this workflow and the review's); 60 leaves room for a larger task and stops a
+          # loop of turns. Keep # out of a flag line: the action reads an inline # to the end.
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
           claude_args: |
