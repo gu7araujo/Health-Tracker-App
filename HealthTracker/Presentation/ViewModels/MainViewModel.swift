@@ -206,9 +206,11 @@ final class MainViewModel {
             return
         }
         let before = days[index]
-        change(&days[index])
-        guard days[index] != before else { return }
-        persistChanges()
+        var after = before
+        change(&after)
+        guard after != before else { return }
+        persistChanges() // TEMPORARY MUTATION for the red run: saves the day before the change
+        days[index] = after
         logger.info("Did \(action)")
     }
 

@@ -313,3 +313,45 @@ extension MainViewModelMealWorkoutTests {
         #expect(mockRepository.saveCalledWithDays == nil)
     }
 }
+
+/// A meal or workout op that changes a day holding two meals and two workouts.
+enum DayChange: CaseIterable {
+    case addMeal, updateMeal, deleteMeal, moveMeal, addWorkout, updateWorkout, deleteWorkout, moveWorkout
+}
+
+extension MainViewModelMealWorkoutTests {
+    /// The day on screen is the day stored, so a restart shows the change.
+    @Test(arguments: DayChange.allCases)
+    func change_savesTheChangedDay(_ change: DayChange) throws {
+        let (viewModel, mockRepository) = createViewModel()
+        mockRepository.loadAllDaysResult = []
+        viewModel.loadData()
+        viewModel.selectedDate = TestDataBuilder.fixedDate
+        let meal = Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty)
+        let workout = Workout(description: "Run", duration: Workout.Duration(minutes: 30))
+        viewModel.addMeal(meal)
+        viewModel.addMeal(Meal(description: "Lunch", quantity: .medium, satisfaction: .eighty))
+        viewModel.addWorkout(workout)
+        viewModel.addWorkout(Workout(description: "Gym", duration: Workout.Duration(minutes: 60)))
+        let before = try #require(viewModel.currentDayData)
+        var updatedMeal = meal
+        updatedMeal.quantity = .large
+        var updatedWorkout = workout
+        updatedWorkout.intensity = .high
+
+        switch change {
+        case .addMeal: viewModel.addMeal(Meal(description: "Dinner", quantity: .small, satisfaction: .fifty))
+        case .updateMeal: viewModel.updateMeal(updatedMeal)
+        case .deleteMeal: viewModel.deleteMeal(withId: meal.id)
+        case .moveMeal: viewModel.moveMeal(fromOffsets: IndexSet(integer: 1), toOffset: 0)
+        case .addWorkout: viewModel.addWorkout(Workout(description: "Swim", duration: Workout.Duration(minutes: 45)))
+        case .updateWorkout: viewModel.updateWorkout(updatedWorkout)
+        case .deleteWorkout: viewModel.deleteWorkout(withId: workout.id)
+        case .moveWorkout: viewModel.moveWorkout(fromOffsets: IndexSet(integer: 1), toOffset: 0)
+        }
+
+        let saved = try #require(mockRepository.savedDay?.dayData)
+        #expect(saved != before)
+        #expect(saved == viewModel.currentDayData)
+    }
+}
