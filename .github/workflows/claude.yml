@@ -53,7 +53,8 @@ jobs:
 
           # Cap the unattended run. The longest @claude run so far took 31 turns (run 46477983443, a
           # fix across this workflow and the review's); 60 leaves room for a larger task and stops a
-          # loop of turns. Keep # out of a flag line: the action reads an inline # to the end.
+          # loop of turns. Keep it first, and # out of a flag line: the action's parser reads an
+          # inline # to the end, and a quote can swallow later lines.
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
           claude_args: |

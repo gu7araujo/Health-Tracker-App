@@ -478,15 +478,16 @@ ruby -ryaml -e '
   fail "claude.yml: the claude job needs a checkout, each with persist-credentials: false, or pushes run as github-actions[bot]"
 # An unattended @claude run needs a turn cap: every step in the claude job running the action (or the
 # base action) passes --max-turns N in its claude_args, so a run that loops stops instead of spending
-# the owner's token. The action drops whole-line # comments, then parses with shell-quote, which reads
-# an inline # to the end of the value, later lines included: only the text before it counts.
+# the owner's token. The action drops whole-line # comments, then parses with shell-quote, where any
+# unquoted # (mid-word too) starts a comment to the end of the value, later lines included, and a
+# quote can span lines: only the text before the first #, ' or " counts, so the cap comes first.
 ruby -ryaml -e '
   steps = %w[jobs claude steps].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
   steps = [] unless steps.is_a?(Array)
   actions = steps.grep(Hash).select { |s| s["uses"].to_s.match?(%r{anthropics/claude-code-(base-)?action}i) }
   exit(actions.all? do |s|
     args = (s["with"].is_a?(Hash) ? s["with"]["claude_args"] : nil).to_s
-    args = args.lines.reject { |l| l.lstrip.start_with?("#") }.join.split(/(?:\A|\s)#/, 2).first.to_s
+    args = args.lines.reject { |l| l.lstrip.start_with?("#") }.join[/\A[^#\x27"]*/]
     args.match?(/(\A|\s)--max-turns\s+[1-9]\d*(\s|\z)/)
   end)
 ' "$WORKFLOWS/claude.yml" ||
@@ -713,7 +714,7 @@ if [ $# -eq 0 ]; then
   no_crash
   fixture claude-turns 1
   must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
-  for dir in claude-turns-comment claude-turns-no-with claude-turns-zero; do
+  for dir in claude-turns-comment claude-turns-midword claude-turns-quote claude-turns-no-with claude-turns-zero; do
     fixture "$dir" 1
     must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
     no_crash
