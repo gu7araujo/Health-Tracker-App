@@ -34,7 +34,6 @@ struct MainViewModelMealWorkoutTests {
         viewModel.addMeal(meal)
         #expect(viewModel.currentDayData?.meals.count == 1)
         #expect(viewModel.currentDayData?.meals.first?.description == "Breakfast")
-        #expect(mockRepository.saveCalledWithDays != nil)
     }
 
     /// The notification-cancel XPC can block for minutes on a cold `usernotificationsd`;
@@ -161,12 +160,10 @@ struct MainViewModelMealWorkoutTests {
         viewModel.addMeal(meal1)
         viewModel.addMeal(meal2)
         viewModel.addMeal(meal3)
-        mockRepository.saveCalledWithDays = nil
 
         viewModel.moveMeal(fromOffsets: IndexSet(integer: 2), toOffset: 0)
 
         #expect(viewModel.currentDayData?.meals.map(\.id) == [meal3.id, meal1.id, meal2.id])
-        #expect(mockRepository.saveCalledWithDays != nil)
     }
 
     @Test func addWorkout_addsToCurrentDay() {
@@ -178,7 +175,6 @@ struct MainViewModelMealWorkoutTests {
         viewModel.addWorkout(workout)
         #expect(viewModel.currentDayData?.workouts.count == 1)
         #expect(viewModel.currentDayData?.workouts.first?.description == "Run")
-        #expect(mockRepository.saveCalledWithDays != nil)
     }
 
     @Test func updateWorkout_modifiesExistingWorkout() {
@@ -259,12 +255,10 @@ struct MainViewModelMealWorkoutTests {
         viewModel.addWorkout(workout1)
         viewModel.addWorkout(workout2)
         viewModel.addWorkout(workout3)
-        mockRepository.saveCalledWithDays = nil
 
         viewModel.moveWorkout(fromOffsets: IndexSet(integer: 2), toOffset: 0)
 
         #expect(viewModel.currentDayData?.workouts.map(\.id) == [workout3.id, workout1.id, workout2.id])
-        #expect(mockRepository.saveCalledWithDays != nil)
     }
 
     @Test func multipleOperations_maintainConsistentState() {
@@ -324,28 +318,30 @@ extension MainViewModelMealWorkoutTests {
     @Test(arguments: DayChange.allCases)
     func change_savesTheChangedDay(_ change: DayChange) throws {
         let (viewModel, mockRepository) = createViewModel()
-        mockRepository.loadAllDaysResult = []
-        viewModel.loadData()
-        viewModel.selectedDate = TestDataBuilder.fixedDate
         let meal = Meal(description: "Breakfast", quantity: .small, satisfaction: .fifty)
         let workout = Workout(description: "Run", duration: Workout.Duration(minutes: 30))
-        viewModel.addMeal(meal)
-        viewModel.addMeal(Meal(description: "Lunch", quantity: .medium, satisfaction: .eighty))
-        viewModel.addWorkout(workout)
-        viewModel.addWorkout(Workout(description: "Gym", duration: Workout.Duration(minutes: 60)))
-        let before = try #require(viewModel.currentDayData)
-        var updatedMeal = meal
-        updatedMeal.quantity = .large
-        var updatedWorkout = workout
-        updatedWorkout.intensity = .high
+        let before = TestDataBuilder.makeDayData(
+            meals: [meal, Meal(description: "Lunch", quantity: .medium, satisfaction: .eighty)],
+            workouts: [workout, Workout(description: "Gym", duration: Workout.Duration(minutes: 60))]
+        )
+        let recorded = try #require(TestDataBuilder.makeRecordedDayData(from: before))
+        mockRepository.loadAllDaysResult = [recorded]
+        viewModel.selectedDate = TestDataBuilder.fixedDate
+        viewModel.loadData()
 
         switch change {
         case .addMeal: viewModel.addMeal(Meal(description: "Dinner", quantity: .small, satisfaction: .fifty))
-        case .updateMeal: viewModel.updateMeal(updatedMeal)
+        case .updateMeal:
+            var updated = meal
+            updated.quantity = .large
+            viewModel.updateMeal(updated)
         case .deleteMeal: viewModel.deleteMeal(withId: meal.id)
         case .moveMeal: viewModel.moveMeal(fromOffsets: IndexSet(integer: 1), toOffset: 0)
         case .addWorkout: viewModel.addWorkout(Workout(description: "Swim", duration: Workout.Duration(minutes: 45)))
-        case .updateWorkout: viewModel.updateWorkout(updatedWorkout)
+        case .updateWorkout:
+            var updated = workout
+            updated.intensity = .high
+            viewModel.updateWorkout(updated)
         case .deleteWorkout: viewModel.deleteWorkout(withId: workout.id)
         case .moveWorkout: viewModel.moveWorkout(fromOffsets: IndexSet(integer: 1), toOffset: 0)
         }
