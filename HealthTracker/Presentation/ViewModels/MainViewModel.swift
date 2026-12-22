@@ -206,11 +206,13 @@ final class MainViewModel {
             return
         }
         let before = days[index]
-        var after = before
-        change(&after)
-        guard after != before else { return }
-        persistChanges() // TEMPORARY MUTATION for the red run: saves the day before the change
-        days[index] = after
+        change(&days[index])
+        guard days[index] != before else { return }
+        // TEMPORARY MUTATION for the red run: saves the day as it was before the change
+        let after = days[index]
+        days[index] = before
+        persistChanges()
+        if days.indices.contains(index), days[index] == before { days[index] = after }
         logger.info("Did \(action)")
     }
 
