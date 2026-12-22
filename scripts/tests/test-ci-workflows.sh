@@ -9,7 +9,7 @@
 # its jobs, its one granted tool, the gh commands it denies, its claude_args' --setting-sources
 # user, its PR files step, CLAUDE.md copies, prompt and outcome step, read from the review job's
 # parsed steps, the review step and no other running the action, the @claude job's owner check
-# and checkout credentials, no other job in claude.yml, and no other workflow running the action or
+# and checkout credentials and turn cap, no other job in claude.yml, and no other workflow running the action or
 # passing a job secrets.
 # Usage: test-ci-workflows.sh [workflows dir]  (default: .github/workflows, which also runs the
 # checks on scripts/tests/fixtures/ci-workflows to prove they still catch what they are for).
@@ -476,6 +476,15 @@ ruby -ryaml -e '
   exit(!checkouts.empty? && checkouts.all? { |s| (s["with"] || {})["persist-credentials"].to_s == "false" })
 ' "$WORKFLOWS/claude.yml" ||
   fail "claude.yml: the claude job needs a checkout, each with persist-credentials: false, or pushes run as github-actions[bot]"
+# An unattended @claude run needs a turn cap: every step in the claude job running the action passes
+# --max-turns N in its claude_args, so a run that loops stops instead of spending the owner's token.
+ruby -ryaml -e '
+  steps = %w[jobs claude steps].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
+  steps = [] unless steps.is_a?(Array)
+  actions = steps.grep(Hash).select { |s| s["uses"].to_s.match?(%r{anthropics/claude-code-action}i) }
+  exit(actions.all? { |s| s["with"].is_a?(Hash) && s["with"]["claude_args"].to_s.match?(/(\A|\s)--max-turns\s+[1-9]\d*(\s|\z)/) })
+' "$WORKFLOWS/claude.yml" ||
+  fail "claude.yml: every step running anthropics/claude-code-action needs --max-turns N in its claude_args"
 
 # The real workflows pass every check, which a check gone blind would too: the fixtures prove each
 # check still catches what it is for, and pass/ that together they accept a clean set. Only on the
@@ -696,6 +705,8 @@ if [ $# -eq 0 ]; then
   must "FAIL: claude.yml: the claude job needs a checkout, each with persist-credentials: false"
   fixture claude-checkout-scalar 0
   no_crash
+  fixture claude-turns 1
+  must "FAIL: claude.yml: every step running anthropics/claude-code-action needs --max-turns N"
   fixture claude-credentials 1
   must "FAIL: claude.yml: the claude job needs a checkout, each with persist-credentials: false"
   fixture claude-no-checkout 1
