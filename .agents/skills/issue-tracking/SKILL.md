@@ -12,7 +12,7 @@ GitHub Issues hold every task that outlives a session: one issue per task, close
 File an issue for:
 
 - a task deferred or out of scope for this session (a follow-up a PR names, a finding left for later);
-- each retro row the user approves, and each your-call row (`retro` skill, step 3);
+- each retro row the user approves, each your-call row, and each prompt-audit finding the user asks to act on (`retro` skill, step 3);
 - a decision only the user can make (a threshold, an exception, a product trade-off);
 - a flaky test, on its first sighting: the run id makes the second sighting provable.
 
@@ -24,7 +24,7 @@ Each issue takes every area label it touches (`ci`, `intents`, `product`; GitHub
 
 | Label | Means |
 |---|---|
-| `retro` | Came from a retro row |
+| `retro` | Came from a retro: a row or a prompt-audit finding |
 | `ci` | CI workflows, `scripts/quality`, hooks, the gate's tools |
 | `flaky-test` | A test that passed and failed on the same code |
 | `intents` | App Intents, App Shortcuts, `HealthTrackerIntentsUITests` |
