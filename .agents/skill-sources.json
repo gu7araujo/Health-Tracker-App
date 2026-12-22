@@ -96,7 +96,7 @@
       "origin": "skills-cli",
       "source": "mattpocock/skills, skills/productivity/handoff/SKILL.md",
       "upstream": null,
-      "base": null,
+      "base": "99fc046",
       "edits": "T3 Code line: forking a thread carries its context"
     },
     "issue-tracking": {
@@ -173,7 +173,7 @@
       "origin": "skills-cli",
       "source": "mattpocock/skills, skills/engineering/tdd/SKILL.md",
       "upstream": null,
-      "base": null,
+      "base": "99fc046",
       "edits": "fitted to the iOS repo (#25); evidence-path.md adapted from akitaonrails/my-skills@1aba042 verification-planning; a new feature starts from Gherkin scenarios (docs/decisions/0002); a Vacuous anti-pattern named after ub-mode's test and enforced by scripts/fitness/tests-assert.sh"
     },
     "ub-mode": {
@@ -181,7 +181,7 @@
       "source": "SKILL.md",
       "upstream": "unclebob/ub-mode@3da62bf",
       "base": "2799c3f",
-      "edits": "fitted to HealthTracker: upstream headings kept, each rule pointed at the repo doc, skill or check that holds it; crapper, dryer and mutator deferred to docs/decisions/0005; push to the main line replaced by a PR the user merges"
+      "edits": "fitted to HealthTracker: upstream headings kept, each rule pointed at the repo doc, skill or check that holds it; crapper, dryer and mutator deferred to docs/decisions/0005; push to the main line replaced by a PR the user merges; worktree cleanup asked of the user, since cleanup-worktrees is user-invoked"
     },
     "unslop": {
       "origin": "copy",
@@ -201,14 +201,14 @@
       "origin": "skills-cli",
       "source": "mattpocock/skills, skills/productivity/wait-what/SKILL.md",
       "upstream": null,
-      "base": null,
+      "base": "99fc046",
       "edits": "fitted to the iOS repo (#25)"
     },
     "writing-for-agents": {
       "origin": "skills-cli",
       "source": "mattpocock/skills, skills/productivity/writing-for-agents/SKILL.md",
       "upstream": null,
-      "base": null,
+      "base": "99fc046",
       "edits": "Pruning: a shelf-life bullet (lines that stay true across the next release, feature and machine; branch and status facts go in the PR or an issue)"
     },
     "xctrace": {

@@ -134,7 +134,7 @@ The `tdd` skill. When an honest test is impractical (no seam reaches the behavio
 
 ## Worktree Cleanup
 
-* The `cleanup-worktrees` skill. Uncommitted work waits for the user's decision.
+* A session that reports to the user and worked in a worktree, or whose children did, ends its final reply with a **Needs you** (root **Delegating**) asking: "after merging, run `/cleanup-worktrees` in Claude Code from the main checkout", even when no status was otherwise due. It deletes, so only the user starts it.
 
 ## Commit and Push
 

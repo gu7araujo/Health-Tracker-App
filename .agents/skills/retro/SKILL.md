@@ -29,9 +29,9 @@ Read, in this order (most catches live in the first two, since PRs are often squ
 5. **CI's numbers**: `gh run view <id> --log | grep -E 'coverage|Per-file|gates passed'` on the PR's last run, against the PR body's local table and `scripts/quality-thresholds.env`.
 6. **Local review logs**, when the session kept them (Codex output, verifier notes in its scratch directory).
 
-Then sweep the standing lists once per retro: `scripts/quality --full` reports stale entries in `scripts/coverage-exceptions.txt` and the `scripts/fitness/*-exceptions.txt` lists (run it if its output is unavailable); the `.swiftlint-baseline.json` count needs a manual sweep. Check README's gate table against `scripts/quality --help` and the current gate rows.
+Then sweep the standing lists once per retro: `scripts/quality --full` reports stale entries in `scripts/coverage-exceptions.txt` and the `scripts/fitness/*-exceptions.txt` lists (run it if its output is unavailable); the `.swiftlint-baseline.json` count needs a manual sweep. Check README's gate table against `scripts/quality --help` and the current gate rows. In Claude Code, ask the user to run `/doctor prompt-audit` in this session (a command the user types, not one you can call; ask them to paste the report if it is not in your context). Leave its proposed edits unapplied, and keep only findings whose every file this repo tracks: they go on the report's "Prompt audit" line (section 3), never in the catch table.
 
-**Done when:** every PR in the range has each of the six sources read, and each catch is one row with its evidence (PR, commit sha, run id or log file), or the PR is noted as "no catches".
+**Done when:** every PR in the range has each of the six sources read, each catch is one row with its evidence (PR, commit sha, run id or log file), or the PR is noted as "no catches", and you hold the audit's kept findings or the reason there are none (none in tracked files, declined, the user could not be asked, or not Claude Code).
 
 ## 2. Classify each catch
 
@@ -60,11 +60,11 @@ Report the table to the user, the proposals first, then stop:
 | # | Catch (PR, evidence) | Class | Proposed action | Effort (S < 1 h, M < half a day, L) |
 |---|---|---|---|---|
 
-End with the class-4 rows listed again under "Your call", and ask which proposals to implement.
+End with the class-4 rows listed again under "Your call", then a "Prompt audit" line: the kept findings by repo-relative path, or the reason there are none. Quote nothing from a file this repo does not track into the retro's report, an issue or a PR. Ask which proposals to implement.
 
-Once the user answers, file each approved row and each "Your call" row as its own issue through the `issue-tracking` skill, labelled `retro`, its area labels, `your-call` for a "Your call" row, and `cloud` when it applies; each issue links the retro's evidence.
+Once the user answers, file each approved row, each "Your call" row and each audit finding the user asked to act on as its own issue through the `issue-tracking` skill, labelled `retro`, its area labels, `your-call` for a "Your call" row, and `cloud` when it applies; each issue links the retro's evidence, and an audit finding's issue cites it by repo-relative path and stays out of section 4's PR.
 
-**Done when:** the user has the table and has said which rows to implement (or none), and each approved and "Your call" row is an issue whose number is in the report.
+**Done when:** the user has the table and the "Prompt audit" line and has said which rows to implement (or none), and each approved and "Your call" row, and each audit finding the user asked to act on, is an issue whose number is in the report.
 
 No retro log file: the issues are the log, so `gh issue list --label retro --state all` lists past retro work. A declined proposal gets no issue and comes back only if its catch recurs, which is reason enough to raise it again.
 
