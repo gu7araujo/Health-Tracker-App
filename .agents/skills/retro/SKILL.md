@@ -60,7 +60,7 @@ Report the table to the user, the proposals first, then stop:
 | # | Catch (PR, evidence) | Class | Proposed action | Effort (S < 1 h, M < half a day, L) |
 |---|---|---|---|---|
 
-End with the class-4 rows listed again under "Your call", then a "Prompt audit" line: the kept findings by repo-relative path, or the reason there are none. Quote nothing from a file this repo does not track into the retro's report, an issue or a PR. Ask which proposals to implement; an audit finding the user asks to act on becomes an issue the same way as an approved row.
+End with the class-4 rows listed again under "Your call", then a "Prompt audit" line: the kept findings by repo-relative path, or the reason there are none. Quote nothing from a file this repo does not track into the retro's report, an issue or a PR. Ask which proposals to implement; an audit finding the user asks to act on becomes its own issue labelled `retro`, citing the finding by repo-relative path, outside section 4's PR.
 
 Once the user answers, file each approved row and each "Your call" row as its own issue through the `issue-tracking` skill, labelled `retro`, its area labels, `your-call` for a "Your call" row, and `cloud` when it applies; each issue links the retro's evidence.
 
