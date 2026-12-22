@@ -478,20 +478,21 @@ ruby -ryaml -e '
   fail "claude.yml: the claude job needs a checkout, each with persist-credentials: false, or pushes run as github-actions[bot]"
 # An unattended @claude run needs a turn cap: every step in the claude job running the action (or the
 # base action) passes --max-turns N in its claude_args, so a run that loops stops instead of spending
-# the owner's token. The action drops whole-line # comments, then parses with shell-quote, where a #,
-# a quote, a backslash or an expanded ${{ }} before the cap can swallow it. So the first line after
-# those comments must be exactly --max-turns N, and no other line may set it again (the last wins).
+# the owner's token. The action parses claude_args with shell-quote, where a #, a quote or a backslash
+# before the cap can swallow it, and it may join its own flags onto the first line. So the first
+# non-blank line must be exactly --max-turns N, and the text may name --max-turns only there (a later
+# one wins) and hold no ${{ }}: GitHub expands one before the parse, so an issue title could add flags.
 ruby -ryaml -e '
   steps = %w[jobs claude steps].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
   steps = [] unless steps.is_a?(Array)
   actions = steps.grep(Hash).select { |s| s["uses"].to_s.match?(%r{anthropics/claude-code-(base-)?action}i) }
   exit(actions.all? do |s|
     args = (s["with"].is_a?(Hash) ? s["with"]["claude_args"] : nil).to_s
-    lines = args.lines.reject { |l| l.strip.empty? || l.lstrip.start_with?("#") }
-    lines.first.to_s.match?(/\A[ \t]*--max-turns[ \t]+[1-9][0-9]*[ \t]*\n?\z/) && args.scan("--max-turns").size == 1
+    first = args.lines.reject { |l| l.strip.empty? }.first.to_s
+    first.match?(/\A[ \t]*--max-turns[ \t]+[1-9][0-9]*[ \t]*\n?\z/) && args.scan("--max-turns").size == 1 && !args.include?("${{")
   end)
 ' "$WORKFLOWS/claude.yml" ||
-  fail "claude.yml: every step running the Claude action needs --max-turns N in its claude_args"
+  fail "claude.yml: every step running the Claude action needs --max-turns N alone on the first line of its claude_args, named nowhere else, and no \${{ }} there"
 
 # The real workflows pass every check, which a check gone blind would too: the fixtures prove each
 # check still catches what it is for, and pass/ that together they accept a clean set. Only on the
@@ -714,7 +715,7 @@ if [ $# -eq 0 ]; then
   no_crash
   fixture claude-turns 1
   must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
-  for dir in claude-turns-comment claude-turns-midword claude-turns-quote claude-turns-folded claude-turns-expression claude-turns-trailing claude-turns-twice claude-turns-no-with claude-turns-zero; do
+  for dir in claude-turns-comment claude-turns-midword claude-turns-quote claude-turns-folded claude-turns-expression claude-turns-expression-after claude-turns-leading-comment claude-turns-trailing claude-turns-twice claude-turns-no-with claude-turns-zero; do
     fixture "$dir" 1
     must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
     no_crash

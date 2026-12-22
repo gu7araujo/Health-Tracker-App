@@ -1,4 +1,4 @@
-# Must fail: the quote right after the number joins it into one word, 60x.
+# Must fail: the rule wants the number alone; shell-quote reads 60'x' as the word 60x.
 jobs:
   claude:
     if: |
