@@ -57,15 +57,15 @@ struct MainViewModelLoadTests {
     /// Reloading must pick up that write (so the next save doesn't overwrite it) and keep the selected date.
     @Test func loadData_again_picksUpExternalWriteAndKeepsSelectedDate() throws {
         let (viewModel, mockRepository) = createViewModel(now: { TestDataBuilder.fixedDatePlusOne })
-        viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
+        viewModel.selectedDate = TestDataBuilder.fixedDate
         viewModel.loadData()
         #expect(viewModel.currentDayData?.water == nil)
 
-        let written = try #require(RecordedDayData(DayData(date: TestDataBuilder.fixedDatePlusOne, water: 0.25)))
+        let written = try #require(RecordedDayData(DayData(date: TestDataBuilder.fixedDate, water: 0.25)))
         mockRepository.loadAllDaysResult = [written]
         viewModel.loadData()
 
-        #expect(viewModel.selectedDate == TestDataBuilder.fixedDatePlusOne)
+        #expect(viewModel.selectedDate == TestDataBuilder.fixedDate)
         #expect(viewModel.currentDayData?.water == 0.25)
         #expect(viewModel.days.count == 1)
     }
@@ -131,6 +131,18 @@ struct MainViewModelLoadTests {
         viewModel.updateWater(1)
 
         #expect(try mockRepository.savedDay?.dayData.date == noon(19))
+    }
+
+    /// After a flight east, a selection made on today can read as the day after the stored `today`.
+    @Test func loadData_selectionReadsAsTheDayAfterToday_followsToday() throws {
+        let now = try noon(18)
+        let (viewModel, mockRepository) = createViewModel(now: { now })
+        viewModel.selectedDate = try noon(19)
+
+        viewModel.loadData()
+        viewModel.updateWater(1)
+
+        #expect(mockRepository.savedDay?.dayData.date == now)
     }
 
     private func noon(_ day: Int) throws -> Date {
