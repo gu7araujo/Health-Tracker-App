@@ -25,7 +25,7 @@ jobs:
     #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
 
     runs-on: ubuntu-latest
-    # A turn cap doesn't stop a hung tool call, nor a looping step-4 agent, which counts as one long
+    # A turn cap doesn't stop a hung tool call, nor a looping agent, which counts as one long
     # tool call of the main session. The longest review job took 5.4 minutes (#333).
     timeout-minutes: 20
     permissions:

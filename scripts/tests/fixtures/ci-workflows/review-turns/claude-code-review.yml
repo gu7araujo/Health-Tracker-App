@@ -1,4 +1,4 @@
-# Must fail: the review's claude_args has no --max-turns, so a run that loops spends the token unchecked.
+# Must fail: the review's claude_args has no --max-turns, so a main session that loops runs until the job's timeout-minutes.
 on:
   pull_request:
 jobs:
