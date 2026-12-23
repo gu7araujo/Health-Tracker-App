@@ -106,9 +106,15 @@ final class MainViewModel {
 
     /// Loads initial data from storage.
     /// Converts `RecordedDayData` from the persistence layer back to `DayData` for in-memory use.
-    func loadData() {
+    /// On a new day, a selection on the old today follows to the new one, so the next entry lands on it.
+    /// - Parameter isEditing: Whether a meal or workout is being entered; the entry stays on its day.
+    func loadData(isEditing: Bool = false) {
         logger.debug("Loading day data from storage")
+        let previousToday = today
         today = Calendar.current.startOfDay(for: now())
+        if today != previousToday, !isEditing, Calendar.current.isDate(selectedDate, inSameDayAs: previousToday) {
+            selectedDate = today
+        }
         days = loadUseCase.execute().map(\.dayData)
         ensureDayDataExists(for: selectedDate)
         logger.info("Loaded \(days.count) day(s) from storage")

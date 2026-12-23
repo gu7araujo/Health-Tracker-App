@@ -11,9 +11,7 @@ struct MainView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel = MainViewModel(repository: UITestingSupport.makeRepository())
     @State private var addingSection: HealthSection?
-    // periphery:ignore - used only via $binding (iOS 27 @State macro)
     @State private var editingMealId: UUID?
-    // periphery:ignore - used only via $binding (iOS 27 @State macro)
     @State private var editingWorkoutId: UUID?
     @State private var showAddSelectionAlert = false
 
@@ -66,14 +64,14 @@ struct MainView: View {
         .onFirstAppear { viewModel.loadData() }
         // App Intents write the store outside the view model; reload so a later save can't overwrite them
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { viewModel.loadData() }
+            if phase == .active { reload() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .healthDataDidChange)) { _ in
-            viewModel.loadData()
+            reload()
         }
         // Midnight or a new time zone while the app is open; reload so the strip moves to the new day
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            viewModel.loadData()
+            reload()
         }
         .alert(String(localized: "save_failed_title"), isPresented: $viewModel.saveFailed) {} message: {
             Text(String(localized: "save_failed_message"))
@@ -93,6 +91,11 @@ struct MainView: View {
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    /// Reloads, telling the view model when a sheet is open: its entry must be saved on the day it was opened for.
+    private func reload() {
+        viewModel.loadData(isEditing: addingSection != nil || editingMealId != nil || editingWorkoutId != nil)
     }
 
     // MARK: - Date Picker Section

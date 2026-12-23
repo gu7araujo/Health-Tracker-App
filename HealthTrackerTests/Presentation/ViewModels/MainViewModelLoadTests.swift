@@ -86,4 +86,27 @@ struct MainViewModelLoadTests {
         #expect(viewModel.today == monday)
         #expect(CalendarStrip.startOfWeek(containing: viewModel.today) == monday)
     }
+
+    /// Sunday 18 turns into Monday 19: only a selection on today follows, and not while an entry is open (#102).
+    @Test(arguments: [
+        (selected: 18, isEditing: false, expected: 19),
+        (selected: 17, isEditing: false, expected: 17),
+        (selected: 18, isEditing: true, expected: 18)
+    ])
+    func loadData_onANewDay_movesOnlyASelectionOnToday(selected: Int, isEditing: Bool, expected: Int) throws {
+        let calendar = Calendar(identifier: .gregorian)
+        func noon(_ day: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: 2024, month: 2, day: day, hour: 12)))
+        }
+        var now = try noon(18)
+        let (viewModel, _) = createViewModel(now: { now })
+        viewModel.selectedDate = try noon(selected)
+        viewModel.loadData()
+
+        now = try noon(19)
+        viewModel.loadData(isEditing: isEditing)
+
+        #expect(calendar.component(.day, from: viewModel.selectedDate) == expected)
+        #expect(viewModel.currentDayData != nil)
+    }
 }
