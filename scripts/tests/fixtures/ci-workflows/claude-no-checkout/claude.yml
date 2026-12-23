@@ -1,6 +1,7 @@
 # Must fail: the @claude job has no checkout, so the persist-credentials check has nothing to pass on.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

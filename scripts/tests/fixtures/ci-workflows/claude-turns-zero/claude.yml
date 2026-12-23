@@ -1,6 +1,7 @@
 # Must fail: --max-turns 0 is no cap.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

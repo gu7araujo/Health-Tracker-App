@@ -25,6 +25,9 @@ jobs:
     #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
 
     runs-on: ubuntu-latest
+    # A turn cap doesn't stop a hung tool call, nor a looping agent, which counts as one long
+    # tool call of the main session. The longest review job took 5.4 minutes (#333).
+    timeout-minutes: 20
     permissions:
       contents: read
       pull-requests: read
@@ -79,8 +82,10 @@ jobs:
           # --setting-sources user: the action loads every settings source by default, and the repo's
           # .claude/settings.json allows PR-branch scripts to run with the tokens set (#90). The denied gh
           # commands are the plugin's own grants that take --jq or --repo. gh pr comment stays so the
-          # review can post, though its --body-file can still read any file (#146).
-          claude_args: '--setting-sources user --allowedTools "mcp__github_inline_comment__create_inline_comment" --disallowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"'
+          # review can post, though its --body-file can still read any file (#146). --max-turns caps an
+          # unattended run on PR content anyone can write: the most a review took in 158 runs was 17
+          # main-session turns (median 9), so 40 leaves room and stops a looping session (#333).
+          claude_args: '--setting-sources user --max-turns 40 --allowedTools "mcp__github_inline_comment__create_inline_comment" --disallowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 

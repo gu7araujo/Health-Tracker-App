@@ -7,10 +7,10 @@
 # the simulator runtime step, step and job timeouts, action pinning, valid YAML, the Claude review's
 # pull_request-only trigger and skips (draft, fork, claude[bot], dependabot[bot]) on every one of
 # its jobs, its one granted tool, the gh commands it denies, its claude_args' --setting-sources
-# user, its PR files step, CLAUDE.md copies, prompt and outcome step, read from the review job's
-# parsed steps, the review step and no other running the action, the @claude job's owner check
-# and checkout credentials and turn cap, no other job in claude.yml, and no other workflow running the action or
-# passing a job secrets.
+# user and --max-turns, its PR files step, CLAUDE.md copies, prompt and outcome step, read from the
+# review job's parsed steps, the review step and no other running the action, the @claude job's
+# owner check and checkout credentials and turn cap, both Claude jobs' timeout-minutes, no other job
+# in claude.yml, and no other workflow running the action or passing a job secrets.
 # Usage: test-ci-workflows.sh [workflows dir]  (default: .github/workflows, which also runs the
 # checks on scripts/tests/fixtures/ci-workflows to prove they still catch what they are for).
 set -uo pipefail
@@ -380,7 +380,7 @@ EOF
 # denies them, and a step writes the PR's diff, title, body and comments into the checkout (#62).
 # --setting-sources user keeps the repo's .claude/settings.json allowlist out of the review (#90): the
 # action loads every source by default, and that allowlist runs PR-branch scripts with the tokens set.
-allowed="$(sed -nE 's/^(--setting-sources user )?--allowedTools "([^"]*)"( --disallowedTools "[^"]*")?$/\2/p' <<<"$review_args" | tr ',' '\n')"
+allowed="$(sed -nE 's/^(--setting-sources user )?(--max-turns [1-9][0-9]* )?--allowedTools "([^"]*)"( --disallowedTools "[^"]*")?$/\3/p' <<<"$review_args" | tr ',' '\n')"
 denied="$(sed -nE 's/^.* --disallowedTools "([^"]*)"$/\1/p' <<<"$review_args" | tr ',' '\n')"
 [[ "$review_args" == '--setting-sources user '* ]] ||
   fail "claude-code-review.yml: claude_args needs --setting-sources user, so the review loads no in-repo settings"
@@ -395,6 +395,10 @@ else
     grep -qxF -- "$tool" <<<"$denied" ||
       fail "claude-code-review.yml: --disallowedTools must deny $tool: --jq reads the runner's environment, --repo reaches any host"
   done
+  # The review runs unattended on every same-repo PR push, reading PR content anyone can write: a turn
+  # cap stops a main session that loops. The anchored format above leaves no room for a second one.
+  [[ "$review_args" =~ ^(--setting-sources\ user\ )?--max-turns\ [1-9][0-9]*\ --allowedTools\  ]] ||
+    fail "claude-code-review.yml: claude_args needs --max-turns N right before --allowedTools"
 fi
 # The outcome step's command, run on an execution file shaped like the action's (raw SDK messages, whose
 # result carries a permission_denials array), prints the counts, the denied tools and the closing
@@ -493,6 +497,15 @@ ruby -ryaml -e '
   end)
 ' "$WORKFLOWS/claude.yml" ||
   fail "claude.yml: every step running the Claude action needs --max-turns N alone on the first line of its claude_args, named nowhere else, and no \${{ }} there"
+# A turn cap does not stop a hung tool call, such as a blocking Bash command: each Claude job needs a
+# timeout-minutes below GitHub's 360-minute default. A file without the job already failed above.
+for spec in claude.yml:claude claude-code-review.yml:claude-review; do
+  ruby -ryaml -e '
+    job = ["jobs", ARGV[1]].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
+    exit(!job.is_a?(Hash) || job["timeout-minutes"].is_a?(Integer) && job["timeout-minutes"].between?(1, 359))
+  ' "$WORKFLOWS/${spec%:*}" "${spec#*:}" ||
+    fail "${spec%:*}: the ${spec#*:} job needs a timeout-minutes below GitHub's 360-minute default"
+done
 
 # The real workflows pass every check, which a check gone blind would too: the fixtures prove each
 # check still catches what it is for, and pass/ that together they accept a clean set. Only on the
@@ -720,6 +733,12 @@ if [ $# -eq 0 ]; then
     must "FAIL: claude.yml: every step running the Claude action needs --max-turns N"
     no_crash
   done
+  for spec in claude-timeout:claude.yml:claude review-timeout:claude-code-review.yml:claude-review; do
+    IFS=: read -r dir file job <<<"$spec"
+    fixture "$dir" 1
+    must "FAIL: $file: the $job job needs a timeout-minutes below GitHub's 360-minute default"
+    no_crash
+  done
   fixture claude-credentials 1
   must "FAIL: claude.yml: the claude job needs a checkout, each with persist-credentials: false"
   fixture claude-no-checkout 1
@@ -735,6 +754,8 @@ if [ $# -eq 0 ]; then
   fixture review-args 2
   must "FAIL: claude-code-review.yml: claude_args needs an --allowedTools list"
   must "FAIL: claude-code-review.yml: claude_args needs --setting-sources user"
+  fixture review-turns 1
+  must "FAIL: claude-code-review.yml: claude_args needs --max-turns N right before --allowedTools"
   fixture review-settings 1
   must "FAIL: claude-code-review.yml: claude_args needs --setting-sources user"
   fixture review-settings-list 2

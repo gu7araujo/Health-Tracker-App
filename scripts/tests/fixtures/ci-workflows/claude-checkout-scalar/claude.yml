@@ -1,6 +1,7 @@
 # Must pass, without a crash: a step that is not a mapping is skipped (#192).
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

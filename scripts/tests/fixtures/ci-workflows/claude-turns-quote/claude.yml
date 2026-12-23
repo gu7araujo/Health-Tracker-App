@@ -1,6 +1,7 @@
 # Must fail: the apostrophe opens a quote that runs past --max-turns, so the cap is part of the prompt's value.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

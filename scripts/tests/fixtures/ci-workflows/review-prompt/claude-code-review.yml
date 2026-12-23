@@ -3,6 +3,7 @@ on:
   pull_request:
 jobs:
   claude-review:
+    timeout-minutes: 20
     if: github.event.pull_request.draft != true && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'claude[bot]' && github.actor != 'dependabot[bot]'
     steps:
       - name: PR files for the review
@@ -29,7 +30,7 @@ jobs:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
         with:
           prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} Rules: the root AGENTS.md stands in for the root CLAUDE.md, which the action resets, and HealthTrackerUITests/CLAUDE.md also covers HealthTrackerIntentsUITests/.'
-          claude_args: '--setting-sources user --allowedTools "mcp__github_inline_comment__create_inline_comment" --disallowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"'
+          claude_args: '--setting-sources user --max-turns 40 --allowedTools "mcp__github_inline_comment__create_inline_comment" --disallowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"'
 
       - name: Review outcome
         if: always() && steps.claude-review.outputs.execution_file != ''

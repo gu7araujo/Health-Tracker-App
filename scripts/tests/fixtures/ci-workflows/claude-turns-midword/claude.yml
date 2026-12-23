@@ -1,6 +1,7 @@
 # Must fail: shell-quote starts a comment at any unquoted #, mid-word too, so the cap never arrives.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

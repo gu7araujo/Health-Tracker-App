@@ -1,9 +1,10 @@
 # Must pass: the review skips draft and fork PRs and the claude[bot] and dependabot[bot] actors,
 # grants only the inline-comment tool, denies the plugin's gh commands that take --jq or --repo,
-# loads no in-repo settings, writes the PR files and copies the AGENTS.md rules to CLAUDE.md first,
-# names the root rules, asks for every step and points at the PR files in its prompt, and prints
-# the review's outcome, with background tasks off, from the SHA-pinned claude-code-action.
-# It runs on pull_request only, and a second job is allowed when it carries the same guard.
+# loads no in-repo settings, caps its turns and its job's minutes, writes the PR files and copies
+# the AGENTS.md rules to CLAUDE.md first, names the root rules, asks for every step and points at
+# the PR files in its prompt, and prints the review's outcome, with background tasks off, from the
+# SHA-pinned claude-code-action. It runs on pull_request only, and a second job is allowed when it
+# carries the same guard.
 on:
   pull_request:
 jobs:
@@ -12,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
   claude-review:
+    timeout-minutes: 20
     if: github.event.pull_request.draft != true && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'claude[bot]' && github.actor != 'dependabot[bot]'
     steps:
       - name: PR files for the review
@@ -39,7 +41,7 @@ jobs:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
         with:
           prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} Rules: the root AGENTS.md stands in for the root CLAUDE.md, which the action resets, and HealthTrackerUITests/CLAUDE.md also covers HealthTrackerIntentsUITests/. Run every step on every open PR, with the four agents of step 4 whatever the diff size: this workflow already excludes drafts and forks, and a PR written with Claude Code still needs the review. Stop early only when the PR is closed or Claude has already commented on it. If you stop before step 4 for any other reason, post a comment with gh pr comment that says why. The diff is in .review/pr.diff, and the title, body, state, draft flag (isDraft), comments, reviews and head commit SHA (headRefOid) are in .review/pr.json: tell each agent to read those files, since gh pr diff and gh pr view are denied.'
-          claude_args: '--setting-sources user --allowedTools "mcp__github_inline_comment__create_inline_comment" --disallowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"'
+          claude_args: '--setting-sources user --max-turns 40 --allowedTools "mcp__github_inline_comment__create_inline_comment" --disallowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"'
 
       - name: Review outcome
         if: always() && steps.claude-review.outputs.execution_file != ''

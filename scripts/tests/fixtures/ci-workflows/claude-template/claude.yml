@@ -1,6 +1,7 @@
 # Must fail: a ${{ }} inside the if: makes it a string template, which is always true (#185).
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         ${{ contains(github.event.comment.body, '@claude') }}
