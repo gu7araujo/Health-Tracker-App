@@ -28,8 +28,8 @@ final class MainViewModel {
         }
     }
 
-    /// The start of the current day. Each load reads it from the clock again, so an app that stayed alive
-    /// past midnight moves on when it comes back to the foreground.
+    /// The start of the current day. Each load reads it from the clock again, and `MainView` loads at midnight
+    /// and on every return to the foreground, so an app that stays alive past midnight moves on.
     private(set) var today: Date
 
     /// Set when the last change wasn't saved, so the screen can tell the user; the alert clears it.

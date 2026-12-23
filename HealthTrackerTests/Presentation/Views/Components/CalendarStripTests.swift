@@ -37,11 +37,12 @@ struct CalendarStripTests {
         #expect(height(of: makeStrip(), width: screenWidth, at: .large) == 65)
     }
 
-    /// The strip's identity (#102): the same all week, and new on Monday, whatever day the locale starts on.
+    /// The strip's identity (#102): the same all week, and new on Monday.
     @Test(arguments: [(day: 18, monday: 12), (day: 19, monday: 19), (day: 25, monday: 19), (day: 26, monday: 26)])
     func startOfWeek_isTheMondayOnOrBeforeTheDay(day: Int, monday: Int) throws {
-        let date = try #require(Calendar.current.date(from: DateComponents(year: 2024, month: 2, day: day, hour: 23)))
-        let expected = try #require(Calendar.current.date(from: DateComponents(year: 2024, month: 2, day: monday)))
+        let calendar = Calendar(identifier: .gregorian)
+        let date = try #require(calendar.date(from: DateComponents(year: 2024, month: 2, day: day, hour: 23)))
+        let expected = try #require(calendar.date(from: DateComponents(year: 2024, month: 2, day: monday)))
 
         #expect(CalendarStrip.startOfWeek(containing: date) == expected)
     }

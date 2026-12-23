@@ -71,6 +71,10 @@ struct MainView: View {
         .onReceive(NotificationCenter.default.publisher(for: .healthDataDidChange)) { _ in
             viewModel.loadData()
         }
+        // Midnight or a new time zone while the app is open; reload so the strip moves to the new day
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            viewModel.loadData()
+        }
         .alert(String(localized: "save_failed_title"), isPresented: $viewModel.saveFailed) {} message: {
             Text(String(localized: "save_failed_message"))
         }

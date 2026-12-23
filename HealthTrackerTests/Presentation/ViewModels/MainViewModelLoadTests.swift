@@ -71,14 +71,19 @@ struct MainViewModelLoadTests {
     }
 
     /// Regression for #102: the app stayed alive past Sunday midnight and still showed last week.
-    @Test func loadData_again_movesTodayToTheCurrentDay() {
-        var now = TestDataBuilder.fixedDate
+    @Test func loadData_again_movesTodayAndTheStripToTheNewWeek() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let sunday = try #require(calendar.date(from: DateComponents(year: 2024, month: 2, day: 18, hour: 23)))
+        let monday = try #require(calendar.date(from: DateComponents(year: 2024, month: 2, day: 19)))
+        var now = sunday
         let (viewModel, _) = createViewModel(now: { now })
         viewModel.loadData()
+        #expect(CalendarStrip.startOfWeek(containing: viewModel.today) != monday)
 
-        now = TestDataBuilder.fixedDatePlusOne
+        now = monday.addingTimeInterval(3600)
         viewModel.loadData()
 
-        #expect(Calendar.current.isDate(viewModel.today, inSameDayAs: TestDataBuilder.fixedDatePlusOne))
+        #expect(viewModel.today == monday)
+        #expect(CalendarStrip.startOfWeek(containing: viewModel.today) == monday)
     }
 }
