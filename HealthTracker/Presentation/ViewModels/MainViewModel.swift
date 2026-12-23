@@ -29,7 +29,8 @@ final class MainViewModel {
     }
 
     /// The start of the current day. Each load reads it from the clock again, and `MainView` loads at midnight
-    /// and on every return to the foreground, so an app that stays alive past midnight moves on.
+    /// and on every return to the foreground, so an app that stays alive past midnight moves on. While an entry
+    /// is open it keeps its value, and moves on with the load after it closes.
     private(set) var today: Date
 
     /// Set when the last change wasn't saved, so the screen can tell the user; the alert clears it.
@@ -212,16 +213,14 @@ final class MainViewModel {
 
     // MARK: - Private Methods
 
-    /// Reads today from the clock. A selection on the old today follows to the new one, so the next entry
-    /// lands on it; a past day the user chose stays selected.
+    /// Reads today from the clock. A selection on today follows it, so the next entry lands on the new day;
+    /// a past day the user chose stays selected.
     private func moveToCurrentDay() {
-        let previousToday = today
         let currentDate = now()
+        // Compares instants, since a new time zone can split them into two days. Follows the time too: a day's
+        // first entry saves it, and a day saved at midnight shows as the day before in a time zone further west
+        if selectedDate >= today { selectedDate = currentDate }
         today = Calendar.current.startOfDay(for: currentDate)
-        if today != previousToday, Calendar.current.isDate(selectedDate, inSameDayAs: previousToday) {
-            // The time too, not midnight: saved on the day's record, it keeps its day in a time zone further west
-            selectedDate = currentDate
-        }
     }
 
     /// Applies `change` to the selected day and saves; `action` names the change in the logs.

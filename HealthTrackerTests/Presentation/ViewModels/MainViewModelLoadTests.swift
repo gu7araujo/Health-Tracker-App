@@ -56,7 +56,7 @@ struct MainViewModelLoadTests {
     /// Regression: an App Intent writes the store while the app holds a stale in-memory copy.
     /// Reloading must pick up that write (so the next save doesn't overwrite it) and keep the selected date.
     @Test func loadData_again_picksUpExternalWriteAndKeepsSelectedDate() throws {
-        let (viewModel, mockRepository) = createViewModel()
+        let (viewModel, mockRepository) = createViewModel(now: { TestDataBuilder.fixedDatePlusOne })
         viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
         viewModel.loadData()
         #expect(viewModel.currentDayData?.water == nil)
@@ -115,6 +115,21 @@ struct MainViewModelLoadTests {
 
         viewModel.loadData()
         viewModel.updateWater(1)
+        #expect(try mockRepository.savedDay?.dayData.date == noon(19))
+    }
+
+    /// The app was open at midnight. A record dated 00:00 would fall on the day before in a time zone further west.
+    @Test func loadData_afterMidnight_datesTheDayWithTheCurrentTime() throws {
+        var now = try noon(18)
+        let (viewModel, mockRepository) = createViewModel(now: { now })
+        viewModel.loadData()
+
+        now = try Calendar.current.startOfDay(for: noon(19))
+        viewModel.loadData()
+        now = try noon(19)
+        viewModel.loadData()
+        viewModel.updateWater(1)
+
         #expect(try mockRepository.savedDay?.dayData.date == noon(19))
     }
 
