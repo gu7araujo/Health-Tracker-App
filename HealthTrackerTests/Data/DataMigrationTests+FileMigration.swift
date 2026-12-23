@@ -17,4 +17,13 @@ enum FileMigration: CaseIterable {
         case .intensity: DataMigration.workoutIntensityMigrationKey
         }
     }
+
+    /// Runs only this migration, as `DataMigration.run()` would after the backup.
+    @MainActor func run(on migration: DataMigration) {
+        switch self {
+        case .duration: migration.migrateWorkoutDurations()
+        case .mealItems: migration.migrateMealItems()
+        case .intensity: migration.migrateWorkoutIntensities()
+        }
+    }
 }
