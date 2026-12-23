@@ -11,9 +11,7 @@ struct MainView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel = MainViewModel(repository: UITestingSupport.makeRepository())
     @State private var addingSection: HealthSection?
-    // periphery:ignore - used only via $binding (iOS 27 @State macro)
     @State private var editingMealId: UUID?
-    // periphery:ignore - used only via $binding (iOS 27 @State macro)
     @State private var editingWorkoutId: UUID?
     @State private var showAddSelectionAlert = false
 
@@ -66,36 +64,46 @@ struct MainView: View {
         .onFirstAppear { viewModel.loadData() }
         // App Intents write the store outside the view model; reload so a later save can't overwrite them
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { viewModel.loadData() }
+            if phase == .active { reload() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .healthDataDidChange)) { _ in
-            viewModel.loadData()
+            reload()
+        }
+        // Midnight or a new time zone while the app is open; reload so the strip moves to the new day
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            reload()
         }
         .alert(String(localized: "save_failed_title"), isPresented: $viewModel.saveFailed) {} message: {
             Text(String(localized: "save_failed_message"))
         }
-        .sheet(item: $addingSection) { section in
+        .sheet(item: $addingSection, onDismiss: reload) { section in
             AddEditModal(viewModel: viewModel, section: section, mealId: nil, workoutId: nil)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(item: $editingMealId) { mealId in
+        .sheet(item: $editingMealId, onDismiss: reload) { mealId in
             AddEditModal(viewModel: viewModel, section: .meal, mealId: mealId, workoutId: nil)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(item: $editingWorkoutId) { workoutId in
+        .sheet(item: $editingWorkoutId, onDismiss: reload) { workoutId in
             AddEditModal(viewModel: viewModel, section: .workout, mealId: nil, workoutId: workoutId)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
     }
 
+    /// Reloads. A new day waits while a sheet is open, and the sheet's `onDismiss` reloads again to move to it.
+    private func reload() {
+        viewModel.loadData(isEditing: addingSection != nil || editingMealId != nil || editingWorkoutId != nil)
+    }
+
     // MARK: - Date Picker Section
 
     private var datePickerSection: some View {
         VStack {
-            CalendarStrip(selectedDate: $viewModel.selectedDate, days: viewModel.days)
+            CalendarStrip(selectedDate: $viewModel.selectedDate, today: viewModel.today, days: viewModel.days)
+                .id(CalendarStrip.startOfWeek(containing: viewModel.today))
             if let explanation = viewModel.currentDayExplanation,
                viewModel.currentDayStatus != .noData,
                viewModel.currentDayStatus != .incomplete,

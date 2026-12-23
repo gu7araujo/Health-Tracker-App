@@ -17,15 +17,21 @@ final class MainViewModel {
     private let saveUseCase: SaveDayDataUseCase
     private let cancelNotificationsUseCase: CancelNotificationsUseCase
     private let logger: LoggerProtocol
+    private let now: () -> Date
 
     // MARK: - State
 
     private(set) var days: [DayData] = []
-    var selectedDate: Date = .init() {
+    var selectedDate: Date {
         didSet {
             ensureDayDataExists(for: selectedDate)
         }
     }
+
+    /// The start of the current day. Each load reads it from the clock again, and `MainView` loads at midnight
+    /// and on every return to the foreground, so an app that stays alive past midnight moves on. While an entry
+    /// is open it keeps its value, and moves on with the load after it closes.
+    private(set) var today: Date
 
     /// Set when the last change wasn't saved, so the screen can tell the user; the alert clears it.
     var saveFailed = false
@@ -62,12 +68,17 @@ final class MainViewModel {
         loadUseCase: LoadDayDataUseCase,
         saveUseCase: SaveDayDataUseCase,
         cancelNotificationsUseCase: CancelNotificationsUseCase,
-        logger: LoggerProtocol = LoggerFactory.presentationLogger(category: "MainViewModel")
+        logger: LoggerProtocol = LoggerFactory.presentationLogger(category: "MainViewModel"),
+        now: @escaping () -> Date = Date.init
     ) {
         self.loadUseCase = loadUseCase
         self.saveUseCase = saveUseCase
         self.cancelNotificationsUseCase = cancelNotificationsUseCase
         self.logger = logger
+        self.now = now
+        let currentDate = now()
+        today = Calendar.current.startOfDay(for: currentDate)
+        selectedDate = currentDate
     }
 
     /// Convenience initializer with default dependencies.
@@ -98,8 +109,11 @@ final class MainViewModel {
 
     /// Loads initial data from storage.
     /// Converts `RecordedDayData` from the persistence layer back to `DayData` for in-memory use.
-    func loadData() {
+    /// - Parameter isEditing: Whether a meal or workout is being entered. A new day then waits for the next
+    ///   load, so the entry is saved on the day it was opened for.
+    func loadData(isEditing: Bool = false) {
         logger.debug("Loading day data from storage")
+        if !isEditing { moveToCurrentDay() }
         days = loadUseCase.execute().map(\.dayData)
         ensureDayDataExists(for: selectedDate)
         logger.info("Loaded \(days.count) day(s) from storage")
@@ -198,6 +212,16 @@ final class MainViewModel {
     }
 
     // MARK: - Private Methods
+
+    /// Reads today from the clock. A selection on today follows it, so the next entry lands on the new day;
+    /// a past day the user chose stays selected.
+    private func moveToCurrentDay() {
+        let currentDate = now()
+        // Compares instants, since a new time zone can split them into two days. Follows the time too: a day's
+        // first entry saves it, and a day saved at midnight shows as the day before in a time zone further west
+        if selectedDate >= today { selectedDate = currentDate }
+        today = Calendar.current.startOfDay(for: currentDate)
+    }
 
     /// Applies `change` to the selected day and saves; `action` names the change in the logs.
     private func changeCurrentDay(_ action: String, _ change: (inout DayData) -> Void) {
