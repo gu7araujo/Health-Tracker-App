@@ -9,8 +9,9 @@
 # its jobs, its one granted tool, the gh commands it denies, its claude_args' --setting-sources
 # user and --max-turns, its PR files step, CLAUDE.md copies, prompt and outcome step, read from the
 # review job's parsed steps, the review step and no other running the action, the @claude job's
-# owner check and checkout credentials and turn cap, both Claude jobs' timeout-minutes, no other job
-# in claude.yml, and no other workflow running the action or passing a job secrets.
+# owner check and checkout credentials and turn cap, both Claude jobs' timeout-minutes, the review
+# job's PR-keyed concurrency group, no other job in claude.yml, and no other workflow running the
+# action or passing a job secrets.
 # Usage: test-ci-workflows.sh [workflows dir]  (default: .github/workflows, which also runs the
 # checks on scripts/tests/fixtures/ci-workflows to prove they still catch what they are for).
 set -uo pipefail
@@ -507,6 +508,16 @@ for spec in claude.yml:claude claude-code-review.yml:claude-review; do
     fail "${spec%:*}: the ${spec#*:} job needs a timeout-minutes below GitHub's 360-minute default"
 done
 
+# Two pushes in quick succession would each start a full review before either comments, spending
+# the token twice (#337): the review job's concurrency group, keyed on the PR, cancels the review of
+# the commit a push replaces. A file without the job already failed above.
+ruby -ryaml -e '
+  job = ["jobs", "claude-review"].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
+  group = job["concurrency"]["group"] if job.is_a?(Hash) && job["concurrency"].is_a?(Hash)
+  exit(!job.is_a?(Hash) || group.to_s.match?(/\$\{\{ *github\.event\.pull_request\.number *\}\}/) && job["concurrency"]["cancel-in-progress"] == true)
+' "$WORKFLOWS/claude-code-review.yml" ||
+  fail "claude-code-review.yml: the claude-review job needs a concurrency group keyed on \${{ github.event.pull_request.number }} with cancel-in-progress: true"
+
 # The real workflows pass every check, which a check gone blind would too: the fixtures prove each
 # check still catches what it is for, and pass/ that together they accept a clean set. Only on the
 # default run, so the fixture runs do not recurse.
@@ -758,6 +769,9 @@ if [ $# -eq 0 ]; then
   must "FAIL: claude-code-review.yml: claude_args needs --max-turns N right before --allowedTools"
   fixture review-settings 1
   must "FAIL: claude-code-review.yml: claude_args needs --setting-sources user"
+  fixture review-concurrency 1
+  must "FAIL: claude-code-review.yml: the claude-review job needs a concurrency group keyed on"
+  no_crash
   fixture review-settings-list 2
   must "FAIL: claude-code-review.yml: claude_args needs --setting-sources user"
   must "FAIL: claude-code-review.yml: claude_args needs an --allowedTools list"
