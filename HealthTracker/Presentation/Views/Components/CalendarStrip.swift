@@ -10,6 +10,7 @@ import SwiftUI
 /// A horizontally scrollable calendar strip showing days of the week.
 struct CalendarStrip: View {
     @Binding var selectedDate: Date
+    let today: Date
     let days: [DayData]
 
     @State private var dates: [Date]
@@ -34,13 +35,20 @@ struct CalendarStrip: View {
         Self.brazilianCalendar
     }
 
-    init(selectedDate: Binding<Date>, days: [DayData]) {
+    /// The strip builds its weeks once, from the `today` it is created with: give it the identity
+    /// `startOfWeek(containing: today)`, so a new week creates a new strip.
+    init(selectedDate: Binding<Date>, today: Date, days: [DayData]) {
         _selectedDate = selectedDate
+        self.today = today
         self.days = days
         let calendar = Self.brazilianCalendar
-        let startOfCurrentWeek = calendar.dateInterval(of: .weekOfYear, for: Date())?.start
+        let startOfCurrentWeek = Self.startOfWeek(containing: today)
         _dates = State(initialValue: startOfCurrentWeek.map { Self.initialDates(from: $0, calendar: calendar) } ?? [])
         _visibleWeekStart = State(initialValue: startOfCurrentWeek)
+    }
+
+    static func startOfWeek(containing date: Date) -> Date? {
+        brazilianCalendar.dateInterval(of: .weekOfYear, for: date)?.start
     }
 
     var body: some View {
@@ -83,7 +91,7 @@ struct CalendarStrip: View {
     private func isFutureDate(_ date: Date) -> Bool {
         let calendar = brazilianCalendar
         let normalizedDate = calendar.startOfDay(for: date)
-        let normalizedToday = calendar.startOfDay(for: Date())
+        let normalizedToday = calendar.startOfDay(for: today)
         return normalizedDate > normalizedToday
     }
 
@@ -111,7 +119,7 @@ struct CalendarStrip: View {
         let calendar = brazilianCalendar
         return calendar.dateComponents(
             [.day],
-            from: calendar.startOfDay(for: Date()),
+            from: calendar.startOfDay(for: today),
             to: calendar.startOfDay(for: date)
         ).day ?? 0
     }
@@ -270,5 +278,5 @@ nonisolated struct RightSemicircle: Shape {
 }
 
 #Preview {
-    CalendarStrip(selectedDate: .constant(Date()), days: [])
+    CalendarStrip(selectedDate: .constant(Date()), today: Date(), days: [])
 }

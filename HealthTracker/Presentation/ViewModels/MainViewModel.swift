@@ -17,6 +17,7 @@ final class MainViewModel {
     private let saveUseCase: SaveDayDataUseCase
     private let cancelNotificationsUseCase: CancelNotificationsUseCase
     private let logger: LoggerProtocol
+    private let now: () -> Date
 
     // MARK: - State
 
@@ -26,6 +27,10 @@ final class MainViewModel {
             ensureDayDataExists(for: selectedDate)
         }
     }
+
+    /// The start of the current day. Each load reads it from the clock again, so an app that stayed alive
+    /// past midnight moves on when it comes back to the foreground.
+    private(set) var today: Date
 
     /// Set when the last change wasn't saved, so the screen can tell the user; the alert clears it.
     var saveFailed = false
@@ -62,12 +67,15 @@ final class MainViewModel {
         loadUseCase: LoadDayDataUseCase,
         saveUseCase: SaveDayDataUseCase,
         cancelNotificationsUseCase: CancelNotificationsUseCase,
-        logger: LoggerProtocol = LoggerFactory.presentationLogger(category: "MainViewModel")
+        logger: LoggerProtocol = LoggerFactory.presentationLogger(category: "MainViewModel"),
+        now: @escaping () -> Date = Date.init
     ) {
         self.loadUseCase = loadUseCase
         self.saveUseCase = saveUseCase
         self.cancelNotificationsUseCase = cancelNotificationsUseCase
         self.logger = logger
+        self.now = now
+        today = Calendar.current.startOfDay(for: now())
     }
 
     /// Convenience initializer with default dependencies.
@@ -100,6 +108,7 @@ final class MainViewModel {
     /// Converts `RecordedDayData` from the persistence layer back to `DayData` for in-memory use.
     func loadData() {
         logger.debug("Loading day data from storage")
+        today = Calendar.current.startOfDay(for: now())
         days = loadUseCase.execute().map(\.dayData)
         ensureDayDataExists(for: selectedDate)
         logger.info("Loaded \(days.count) day(s) from storage")

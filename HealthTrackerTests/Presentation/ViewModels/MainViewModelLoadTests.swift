@@ -9,9 +9,9 @@ import Testing
 
 @MainActor
 struct MainViewModelLoadTests {
-    private func createViewModel() -> (viewModel: MainViewModel,
-                                       mockRepository: MockHealthDataRepository)
-    {
+    private func createViewModel(
+        now: @escaping () -> Date = { TestDataBuilder.fixedDate }
+    ) -> (viewModel: MainViewModel, mockRepository: MockHealthDataRepository) {
         let mockRepository = MockHealthDataRepository()
         let mockLogger = MockLogger()
         let mockNotificationService = MockNotificationService()
@@ -21,7 +21,8 @@ struct MainViewModelLoadTests {
             cancelNotificationsUseCase: CancelNotificationsUseCase(
                 notificationService: mockNotificationService, logger: mockLogger
             ),
-            logger: mockLogger
+            logger: mockLogger,
+            now: now
         )
         return (viewModel, mockRepository)
     }
@@ -67,5 +68,17 @@ struct MainViewModelLoadTests {
         #expect(viewModel.selectedDate == TestDataBuilder.fixedDatePlusOne)
         #expect(viewModel.currentDayData?.water == 0.25)
         #expect(viewModel.days.count == 1)
+    }
+
+    /// Regression for #102: the app stayed alive past Sunday midnight and still showed last week.
+    @Test func loadData_again_movesTodayToTheCurrentDay() {
+        var now = TestDataBuilder.fixedDate
+        let (viewModel, _) = createViewModel(now: { now })
+        viewModel.loadData()
+
+        now = TestDataBuilder.fixedDatePlusOne
+        viewModel.loadData()
+
+        #expect(Calendar.current.isDate(viewModel.today, inSameDayAs: TestDataBuilder.fixedDatePlusOne))
     }
 }

@@ -16,7 +16,7 @@ struct CalendarStripTests {
     /// Regression for #105: a fixed 65 pt strip clipped its days at accessibility text sizes.
     @Test(arguments: [DynamicTypeSize.xSmall, .large, .xxxLarge, .accessibility3, .accessibility5], [9, 28])
     func height_fitsADay(at textSize: DynamicTypeSize, dayNumber: Int) {
-        let strip = CalendarStrip(selectedDate: .constant(TestDataBuilder.fixedDate), days: [])
+        let strip = makeStrip()
 
         let stripHeight = height(of: strip, width: screenWidth, at: textSize)
 
@@ -34,9 +34,22 @@ struct CalendarStripTests {
     }
 
     @Test func height_staysThe65PointsAtTheDefaultTextSize() {
-        let strip = CalendarStrip(selectedDate: .constant(TestDataBuilder.fixedDate), days: [])
+        #expect(height(of: makeStrip(), width: screenWidth, at: .large) == 65)
+    }
 
-        #expect(height(of: strip, width: screenWidth, at: .large) == 65)
+    /// The strip's identity (#102): the same all week, and new on Monday, whatever day the locale starts on.
+    @Test(arguments: [(day: 18, monday: 12), (day: 19, monday: 19), (day: 25, monday: 19), (day: 26, monday: 26)])
+    func startOfWeek_isTheMondayOnOrBeforeTheDay(day: Int, monday: Int) throws {
+        let date = try #require(Calendar.current.date(from: DateComponents(year: 2024, month: 2, day: day, hour: 23)))
+        let expected = try #require(Calendar.current.date(from: DateComponents(year: 2024, month: 2, day: monday)))
+
+        #expect(CalendarStrip.startOfWeek(containing: date) == expected)
+    }
+
+    private func makeStrip() -> CalendarStrip {
+        CalendarStrip(
+            selectedDate: .constant(TestDataBuilder.fixedDate), today: TestDataBuilder.fixedDate, days: []
+        )
     }
 
     private func dayHeight(_ dayNumber: Int, at textSize: DynamicTypeSize) -> CGFloat {

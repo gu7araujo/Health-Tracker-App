@@ -95,7 +95,8 @@ struct MainView: View {
 
     private var datePickerSection: some View {
         VStack {
-            CalendarStrip(selectedDate: $viewModel.selectedDate, days: viewModel.days)
+            CalendarStrip(selectedDate: $viewModel.selectedDate, today: viewModel.today, days: viewModel.days)
+                .id(CalendarStrip.startOfWeek(containing: viewModel.today))
             if let explanation = viewModel.currentDayExplanation,
                viewModel.currentDayStatus != .noData,
                viewModel.currentDayStatus != .incomplete,
