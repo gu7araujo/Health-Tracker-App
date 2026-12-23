@@ -87,26 +87,39 @@ struct MainViewModelLoadTests {
         #expect(CalendarStrip.startOfWeek(containing: viewModel.today) == monday)
     }
 
-    /// Sunday 18 turns into Monday 19: only a selection on today follows, and not while an entry is open (#102).
-    @Test(arguments: [
-        (selected: 18, isEditing: false, expected: 19),
-        (selected: 17, isEditing: false, expected: 17),
-        (selected: 18, isEditing: true, expected: 18)
-    ])
-    func loadData_onANewDay_movesOnlyASelectionOnToday(selected: Int, isEditing: Bool, expected: Int) throws {
-        let calendar = Calendar(identifier: .gregorian)
-        func noon(_ day: Int) throws -> Date {
-            try #require(calendar.date(from: DateComponents(year: 2024, month: 2, day: day, hour: 12)))
-        }
+    /// Sunday 18 turns into Monday 19: only a selection on today follows (#102).
+    @Test(arguments: [(selected: 18, expected: 19), (selected: 17, expected: 17)])
+    func loadData_onANewDay_movesOnlyASelectionOnToday(selected: Int, expected: Int) throws {
         var now = try noon(18)
-        let (viewModel, _) = createViewModel(now: { now })
+        let (viewModel, mockRepository) = createViewModel(now: { now })
         viewModel.selectedDate = try noon(selected)
         viewModel.loadData()
 
         now = try noon(19)
-        viewModel.loadData(isEditing: isEditing)
+        viewModel.loadData()
+        viewModel.updateWater(1)
 
-        #expect(calendar.component(.day, from: viewModel.selectedDate) == expected)
-        #expect(viewModel.currentDayData != nil)
+        #expect(try mockRepository.savedDay?.dayData.date == noon(expected))
+    }
+
+    /// An open entry is saved on the day it was opened for, and the next one lands on the new day (#102).
+    @Test func loadData_onANewDay_waitsForTheOpenEntryToClose() throws {
+        var now = try noon(18)
+        let (viewModel, mockRepository) = createViewModel(now: { now })
+        viewModel.loadData()
+
+        now = try noon(19)
+        viewModel.loadData(isEditing: true)
+        viewModel.updateWater(1)
+        #expect(try mockRepository.savedDay?.dayData.date == noon(18))
+
+        viewModel.loadData()
+        viewModel.updateWater(1)
+        #expect(try mockRepository.savedDay?.dayData.date == noon(19))
+    }
+
+    private func noon(_ day: Int) throws -> Date {
+        let components = DateComponents(year: 2024, month: 2, day: day, hour: 12)
+        return try #require(Calendar(identifier: .gregorian).date(from: components))
     }
 }

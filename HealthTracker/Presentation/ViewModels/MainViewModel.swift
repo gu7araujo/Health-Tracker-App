@@ -22,7 +22,7 @@ final class MainViewModel {
     // MARK: - State
 
     private(set) var days: [DayData] = []
-    var selectedDate: Date = .init() {
+    var selectedDate: Date {
         didSet {
             ensureDayDataExists(for: selectedDate)
         }
@@ -75,7 +75,9 @@ final class MainViewModel {
         self.cancelNotificationsUseCase = cancelNotificationsUseCase
         self.logger = logger
         self.now = now
-        today = Calendar.current.startOfDay(for: now())
+        let currentDate = now()
+        today = Calendar.current.startOfDay(for: currentDate)
+        selectedDate = currentDate
     }
 
     /// Convenience initializer with default dependencies.
@@ -106,15 +108,11 @@ final class MainViewModel {
 
     /// Loads initial data from storage.
     /// Converts `RecordedDayData` from the persistence layer back to `DayData` for in-memory use.
-    /// On a new day, a selection on the old today follows to the new one, so the next entry lands on it.
-    /// - Parameter isEditing: Whether a meal or workout is being entered; the entry stays on its day.
+    /// - Parameter isEditing: Whether a meal or workout is being entered. A new day then waits for the next
+    ///   load, so the entry is saved on the day it was opened for.
     func loadData(isEditing: Bool = false) {
         logger.debug("Loading day data from storage")
-        let previousToday = today
-        today = Calendar.current.startOfDay(for: now())
-        if today != previousToday, !isEditing, Calendar.current.isDate(selectedDate, inSameDayAs: previousToday) {
-            selectedDate = today
-        }
+        if !isEditing { moveToCurrentDay() }
         days = loadUseCase.execute().map(\.dayData)
         ensureDayDataExists(for: selectedDate)
         logger.info("Loaded \(days.count) day(s) from storage")
@@ -213,6 +211,18 @@ final class MainViewModel {
     }
 
     // MARK: - Private Methods
+
+    /// Reads today from the clock. A selection on the old today follows to the new one, so the next entry
+    /// lands on it; a past day the user chose stays selected.
+    private func moveToCurrentDay() {
+        let previousToday = today
+        let currentDate = now()
+        today = Calendar.current.startOfDay(for: currentDate)
+        if today != previousToday, Calendar.current.isDate(selectedDate, inSameDayAs: previousToday) {
+            // The time too, not midnight: saved on the day's record, it keeps its day in a time zone further west
+            selectedDate = currentDate
+        }
+    }
 
     /// Applies `change` to the selected day and saves; `action` names the change in the logs.
     private func changeCurrentDay(_ action: String, _ change: (inout DayData) -> Void) {

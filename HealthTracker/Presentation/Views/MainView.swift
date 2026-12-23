@@ -76,24 +76,24 @@ struct MainView: View {
         .alert(String(localized: "save_failed_title"), isPresented: $viewModel.saveFailed) {} message: {
             Text(String(localized: "save_failed_message"))
         }
-        .sheet(item: $addingSection) { section in
+        .sheet(item: $addingSection, onDismiss: reload) { section in
             AddEditModal(viewModel: viewModel, section: section, mealId: nil, workoutId: nil)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(item: $editingMealId) { mealId in
+        .sheet(item: $editingMealId, onDismiss: reload) { mealId in
             AddEditModal(viewModel: viewModel, section: .meal, mealId: mealId, workoutId: nil)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
-        .sheet(item: $editingWorkoutId) { workoutId in
+        .sheet(item: $editingWorkoutId, onDismiss: reload) { workoutId in
             AddEditModal(viewModel: viewModel, section: .workout, mealId: nil, workoutId: workoutId)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
     }
 
-    /// Reloads, telling the view model when a sheet is open: its entry must be saved on the day it was opened for.
+    /// Reloads. A new day waits while a sheet is open, and the sheet's `onDismiss` reloads again to move to it.
     private func reload() {
         viewModel.loadData(isEditing: addingSection != nil || editingMealId != nil || editingWorkoutId != nil)
     }
