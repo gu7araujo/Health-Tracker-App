@@ -99,8 +99,6 @@ struct DataMigrationTests {
         #expect(!flags.isDone(DataMigration.workoutIntensityMigrationKey))
     }
 
-    // MARK: - File migrations
-
     @Test("A file migration is a no-op once its flag is set", arguments: FileMigration.allCases)
     func fileMigration_skipsWhenFlagSet(migration: FileMigration) throws {
         let cloud = MockLocalDataSource()
@@ -109,6 +107,7 @@ struct DataMigrationTests {
 
         migration.run(on: makeMigration(cloud: cloud, flags: flags))
 
+        #expect(!cloud.loadCalled)
         #expect(cloud.saveCalledWith == nil)
     }
 
@@ -124,8 +123,12 @@ struct DataMigrationTests {
         #expect(flags.isDone(migration.key))
     }
 
-    @Test("A file migration re-saves existing data and flags done", arguments: FileMigration.allCases)
-    func fileMigration_reSavesAndFlagsDone(migration: FileMigration) throws {
+    @Test("A file migration re-saves existing data and flags done", arguments: [
+        (FileMigration.duration, "new duration format"),
+        (.mealItems, "new meal items format"),
+        (.intensity, "workout intensity field")
+    ])
+    func fileMigration_reSavesAndFlagsDone(migration: FileMigration, format: String) throws {
         let days = try recordedDays()
         let cloud = MockLocalDataSource()
         cloud.loadResult = days
@@ -136,7 +139,7 @@ struct DataMigrationTests {
 
         #expect(cloud.saveCalledWith == days)
         #expect(flags.isDone(migration.key))
-        #expect(logger.didLog(level: .info, containing: "Re-saved 1 day(s) with \(migration.reSavedFormat)"))
+        #expect(logger.didLog(level: .info, containing: "Re-saved 1 day(s) with \(format)"))
     }
 
     // MARK: - migrateWorkoutDurations logging
