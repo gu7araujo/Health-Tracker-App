@@ -10,8 +10,8 @@
 # user and --max-turns, its PR files step, CLAUDE.md copies, prompt and outcome step, read from the
 # review job's parsed steps, the review step and no other running the action, the @claude job's
 # owner check and checkout credentials and turn cap, both Claude jobs' timeout-minutes, the review
-# job's PR-keyed concurrency group, no other job in claude.yml, and no other workflow running the
-# action or passing a job secrets.
+# job's PR-keyed concurrency group and no workflow-level one, no other job in claude.yml, and no
+# other workflow running the action or passing a job secrets.
 # Usage: test-ci-workflows.sh [workflows dir]  (default: .github/workflows, which also runs the
 # checks on scripts/tests/fixtures/ci-workflows to prove they still catch what they are for).
 set -uo pipefail
