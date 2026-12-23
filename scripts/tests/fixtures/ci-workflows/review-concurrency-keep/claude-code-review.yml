@@ -1,4 +1,5 @@
-# Must fail: the review's concurrency group keeps a running review (cancel-in-progress: false), so a second push still waits for a second full review.
+# Must fail: the review's concurrency group keeps a running review (cancel-in-progress: false), so a second push's
+# review waits for it, then stops early on its comments, and the head commit goes unreviewed.
 on:
   pull_request:
 jobs:
