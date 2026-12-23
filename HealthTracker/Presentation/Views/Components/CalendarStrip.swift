@@ -68,7 +68,7 @@ struct CalendarStrip: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visibleWeekStart, anchor: .leading)
-            .onChange(of: visibleWeekStart) { loadPastWeekIfNeeded() }
+            .modifier(VisibleWeekObserver(visibleWeekStart: $visibleWeekStart, onChange: loadPastWeekIfNeeded))
             .accessibilityIdentifier(AccessibilityID.calendarStrip)
         }.frame(height: stripHeight)
     }
@@ -135,13 +135,27 @@ struct CalendarStrip: View {
     }
 
     /// Prepends one week as soon as the strip scrolls into the first loaded one, so there is always a week to
-    /// page back to. SwiftUI then reports the new first week for one update, which can load one more.
+    /// page back to. SwiftUI then reports the new first week for one update, which can load one more, before it
+    /// returns to the week on screen, which ends the loading.
     private func loadPastWeekIfNeeded() {
         guard let firstDate = dates.first, let visibleWeekStart, dates.prefix(7).contains(visibleWeekStart) else {
             return
         }
         let calendar = brazilianCalendar
         dates = (-7 ..< 0).compactMap { calendar.date(byAdding: .day, value: $0, to: firstDate) } + dates
+    }
+}
+
+// MARK: - Visible Week Observer
+
+/// Watches the visible week in its own body: it changes on every day scrolled, and `onChange` in the strip's
+/// body would build all the days again each time.
+private struct VisibleWeekObserver: ViewModifier {
+    @Binding var visibleWeekStart: Date?
+    let onChange: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: visibleWeekStart) { onChange() }
     }
 }
 
