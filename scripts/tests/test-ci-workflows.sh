@@ -396,7 +396,7 @@ else
       fail "claude-code-review.yml: --disallowedTools must deny $tool: --jq reads the runner's environment, --repo reaches any host"
   done
   # The review runs unattended on every same-repo PR push, reading PR content anyone can write: a turn
-  # cap stops a run that loops. The anchored format above leaves no room for a second one.
+  # cap stops a main session that loops. The anchored format above leaves no room for a second one.
   [[ "$review_args" =~ ^(--setting-sources\ user\ )?--max-turns\ [1-9][0-9]*\ --allowedTools\  ]] ||
     fail "claude-code-review.yml: claude_args needs --max-turns N right before --allowedTools"
 fi
