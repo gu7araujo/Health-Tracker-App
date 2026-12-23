@@ -226,7 +226,7 @@ final class MainViewModel {
     /// Parses `DayData` to `RecordedDayData`, filtering out empty entries by construction.
     private func persistChanges() {
         logger.debug("Persisting changes to storage")
-        let recordedDays = [currentDayData].compactMap(\.self).compactMap(RecordedDayData.init)
+        let recordedDays = days.compactMap(RecordedDayData.init)
         guard saveUseCase.execute(days: recordedDays) else {
             // Show what is stored, so the user can try again, and keep today's reminders
             saveFailed = true
