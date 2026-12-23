@@ -99,45 +99,47 @@ struct DataMigrationTests {
         #expect(!flags.isDone(DataMigration.workoutIntensityMigrationKey))
     }
 
-    // MARK: - migrateWorkoutDurations
+    // MARK: - File migrations
 
-    @Test("Duration migration is a no-op once its flag is set")
-    func migrateWorkoutDurations_skipsWhenFlagSet() throws {
+    @Test("A file migration is a no-op once its flag is set", arguments: FileMigration.allCases)
+    func fileMigration_skipsWhenFlagSet(migration: FileMigration) throws {
         let cloud = MockLocalDataSource()
         cloud.loadResult = try recordedDays()
-        let flags = MockMigrationFlagStore(done: [DataMigration.durationMigrationKey])
+        let flags = MockMigrationFlagStore(done: [migration.key])
 
-        makeMigration(cloud: cloud, flags: flags).migrateWorkoutDurations()
+        migration.run(on: makeMigration(cloud: cloud, flags: flags))
 
         #expect(cloud.saveCalledWith == nil)
     }
 
-    @Test("Duration migration marks done without re-saving an empty store")
-    func migrateWorkoutDurations_marksDoneWhenEmpty() {
+    @Test("A file migration marks done without re-saving an empty store", arguments: FileMigration.allCases)
+    func fileMigration_marksDoneWhenEmpty(migration: FileMigration) {
         let cloud = MockLocalDataSource()
         cloud.loadResult = []
         let flags = MockMigrationFlagStore()
 
-        makeMigration(cloud: cloud, flags: flags).migrateWorkoutDurations()
+        migration.run(on: makeMigration(cloud: cloud, flags: flags))
 
         #expect(cloud.saveCalledWith == nil)
-        #expect(flags.isDone(DataMigration.durationMigrationKey))
+        #expect(flags.isDone(migration.key))
     }
 
-    @Test("Duration migration re-saves existing data and flags done")
-    func migrateWorkoutDurations_reSavesAndFlagsDone() throws {
+    @Test("A file migration re-saves existing data and flags done", arguments: FileMigration.allCases)
+    func fileMigration_reSavesAndFlagsDone(migration: FileMigration) throws {
         let days = try recordedDays()
         let cloud = MockLocalDataSource()
         cloud.loadResult = days
         let flags = MockMigrationFlagStore()
         let logger = MockLogger()
 
-        makeMigration(cloud: cloud, flags: flags, logger: logger).migrateWorkoutDurations()
+        migration.run(on: makeMigration(cloud: cloud, flags: flags, logger: logger))
 
         #expect(cloud.saveCalledWith == days)
-        #expect(flags.isDone(DataMigration.durationMigrationKey))
-        #expect(logger.didLog(level: .info, containing: "Re-saved 1 day(s) with new duration format"))
+        #expect(flags.isDone(migration.key))
+        #expect(logger.didLog(level: .info, containing: "Re-saved 1 day(s) with \(migration.reSavedFormat)"))
     }
+
+    // MARK: - migrateWorkoutDurations logging
 
     @Test("Duration migration logs how many workouts carry a legacy-converted duration")
     func migrateWorkoutDurations_logsLegacyConvertedCount() throws {
@@ -170,86 +172,6 @@ struct DataMigrationTests {
 
         #expect(!logger.didLog(level: .debug, containing: "Auto-converted"))
         #expect(cloud.saveCalledWith == [day])
-    }
-
-    // MARK: - migrateMealItems
-
-    @Test("Meal items migration is a no-op once its flag is set")
-    func migrateMealItems_skipsWhenFlagSet() throws {
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = try recordedDays()
-        let flags = MockMigrationFlagStore(done: [DataMigration.mealItemsMigrationKey])
-
-        makeMigration(cloud: cloud, flags: flags).migrateMealItems()
-
-        #expect(cloud.saveCalledWith == nil)
-    }
-
-    @Test("Meal items migration marks done without re-saving an empty store")
-    func migrateMealItems_marksDoneWhenEmpty() {
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = []
-        let flags = MockMigrationFlagStore()
-
-        makeMigration(cloud: cloud, flags: flags).migrateMealItems()
-
-        #expect(cloud.saveCalledWith == nil)
-        #expect(flags.isDone(DataMigration.mealItemsMigrationKey))
-    }
-
-    @Test("Meal items migration re-saves existing data and flags done")
-    func migrateMealItems_reSavesAndFlagsDone() throws {
-        let days = try recordedDays()
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = days
-        let flags = MockMigrationFlagStore()
-        let logger = MockLogger()
-
-        makeMigration(cloud: cloud, flags: flags, logger: logger).migrateMealItems()
-
-        #expect(cloud.saveCalledWith == days)
-        #expect(flags.isDone(DataMigration.mealItemsMigrationKey))
-        #expect(logger.didLog(level: .info, containing: "Re-saved 1 day(s) with new meal items format"))
-    }
-
-    // MARK: - migrateWorkoutIntensities
-
-    @Test("Intensity migration is a no-op once its flag is set")
-    func migrateWorkoutIntensities_skipsWhenFlagSet() throws {
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = try recordedDays()
-        let flags = MockMigrationFlagStore(done: [DataMigration.workoutIntensityMigrationKey])
-
-        makeMigration(cloud: cloud, flags: flags).migrateWorkoutIntensities()
-
-        #expect(cloud.saveCalledWith == nil)
-    }
-
-    @Test("Intensity migration marks done without re-saving an empty store")
-    func migrateWorkoutIntensities_marksDoneWhenEmpty() {
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = []
-        let flags = MockMigrationFlagStore()
-
-        makeMigration(cloud: cloud, flags: flags).migrateWorkoutIntensities()
-
-        #expect(cloud.saveCalledWith == nil)
-        #expect(flags.isDone(DataMigration.workoutIntensityMigrationKey))
-    }
-
-    @Test("Intensity migration re-saves existing data and flags done")
-    func migrateWorkoutIntensities_reSavesAndFlagsDone() throws {
-        let days = try recordedDays()
-        let cloud = MockLocalDataSource()
-        cloud.loadResult = days
-        let flags = MockMigrationFlagStore()
-        let logger = MockLogger()
-
-        makeMigration(cloud: cloud, flags: flags, logger: logger).migrateWorkoutIntensities()
-
-        #expect(cloud.saveCalledWith == days)
-        #expect(flags.isDone(DataMigration.workoutIntensityMigrationKey))
-        #expect(logger.didLog(level: .info, containing: "Re-saved 1 day(s) with workout intensity field"))
     }
 
     // MARK: - Meal Items Codable Conversion
