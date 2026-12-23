@@ -12,7 +12,6 @@ HealthTracker/Presentation/Intents/IntentUseCaseFactory.swift 1 swiftlint:disabl
 HealthTracker/Presentation/ViewModels/MainViewModel.swift 2 swiftlint:disable:next presentation_no_data_layer
 
 # Periphery can't see a property used only through its $binding (iOS 27 @State macro; docs/decisions/0004).
-HealthTracker/Presentation/Views/Components/CalendarStrip.swift 1 periphery:ignore
 HealthTracker/Presentation/Views/MainView.swift 2 periphery:ignore
 
 # Hand-mirrored UI-test catalogs, kept complete (docs/decisions/0004).

@@ -13,9 +13,6 @@ struct CalendarStrip: View {
     let days: [DayData]
 
     @State private var dates: [Date]
-    @State private var isLoadingPast = false
-    @State private var needsMorePastDates = false
-    // periphery:ignore - used only via $binding (iOS 27 @State macro)
     /// The first day of the week on screen. Starts on the current week, so the strip's first layout
     /// already shows it, and SwiftUI keeps that week in place when earlier weeks are prepended.
     @State private var visibleWeekStart: Date?
@@ -64,9 +61,6 @@ struct CalendarStrip: View {
                         .accessibilityIdentifier(AccessibilityID.calendarDay(offset: dayOffset(for: date)))
                         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                         .frame(width: outerGeometry.size.width / 7)
-                        .onAppear {
-                            checkAndLoadPast(for: date)
-                        }
                     }
                 }
                 .scrollTargetLayout()
@@ -74,6 +68,7 @@ struct CalendarStrip: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visibleWeekStart, anchor: .leading)
+            .onChange(of: visibleWeekStart) { loadPastWeekIfNeeded() }
             .accessibilityIdentifier(AccessibilityID.calendarStrip)
         }.frame(height: stripHeight)
     }
@@ -139,47 +134,14 @@ struct CalendarStrip: View {
         return tempDates
     }
 
-    private func checkAndLoadPast(for date: Date) {
-        // Find the index of the appearing date in the array
-        guard let index = dates.firstIndex(where: { brazilianCalendar.isDate($0, inSameDayAs: date) }) else {
+    /// Prepends one week as soon as the strip scrolls into the first loaded one, so there is always a week to
+    /// page back to. SwiftUI then reports the new first week for one update, which can load one more.
+    private func loadPastWeekIfNeeded() {
+        guard let firstDate = dates.first, let visibleWeekStart, dates.prefix(7).contains(visibleWeekStart) else {
             return
         }
-
-        // Load more when user sees one of the first 3 dates in the list
-        guard index < 3 else { return }
-
-        if isLoadingPast {
-            // Mark that we need more dates after current load finishes
-            needsMorePastDates = true
-        } else {
-            loadPastWeeks()
-        }
-    }
-
-    private func loadPastWeeks() {
-        guard let firstDate = dates.first else { return }
-        isLoadingPast = true
-        needsMorePastDates = false
-
         let calendar = brazilianCalendar
-        var newDates: [Date] = []
-
-        // Load 1 week (7 days) before the current first date
-        for dayOffset in (1 ... 7).reversed() {
-            if let date = calendar.date(byAdding: .day, value: -dayOffset, to: firstDate) {
-                newDates.append(date)
-            }
-        }
-
-        dates = newDates + dates
-
-        // Small delay before allowing next load, then check if more needed
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            isLoadingPast = false
-            if needsMorePastDates {
-                loadPastWeeks()
-            }
-        }
+        dates = (-7 ..< 0).compactMap { calendar.date(byAdding: .day, value: $0, to: firstDate) } + dates
     }
 }
 

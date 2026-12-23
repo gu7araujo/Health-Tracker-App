@@ -17,6 +17,8 @@ final class CalendarUITests: HealthTrackerUITestCase {
             assertExists(app.buttons[AccessibilityID.addRecordButton])
             assertExists(element(AccessibilityID.mealsEmptyState))
             assertExists(element(AccessibilityID.workoutsEmptyState))
+            // Past weeks load as the user pages back, not at launch (#104)
+            assertNoDayRenderedBeforeTheWeekBeforeLast()
         }
 
         XCTContext.runActivity(named: "Add today's meal") { _ in
@@ -139,14 +141,28 @@ final class CalendarUITests: HealthTrackerUITestCase {
                       file: file, line: line)
     }
 
+    /// The day cells the strip currently renders, the visible week's and its neighbours'.
+    private var renderedDayCells: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.calendarDayPrefix))
+    }
+
+    private func dayOffset(of cell: XCUIElement) -> Int? {
+        Int(cell.identifier.dropFirst(AccessibilityID.calendarDayPrefix.count))
+    }
+
+    /// Checks that the strip renders no day before the week before last.
+    private func assertNoDayRenderedBeforeTheWeekBeforeLast(file: StaticString = #filePath, line: UInt = #line) {
+        let weekday = Calendar(identifier: .gregorian).component(.weekday, from: Date())
+        let daysSinceMonday = (weekday + 5) % 7 // weekday counts from 1 on Sunday
+        let earliest = renderedDayCells.allElementsBoundByIndex.compactMap(dayOffset).min()
+        XCTAssertGreaterThanOrEqual(earliest ?? .min, -14 - daysSinceMonday, file: file, line: line)
+    }
+
     /// The offset of one day cell the strip currently renders (they are contiguous, so any
     /// one tells which side a missing day is on), or `nil` when it renders none.
     private func renderedDayOffset() -> Int? {
-        let rendered = app.buttons
-            .matching(NSPredicate(format: "identifier BEGINSWITH %@", AccessibilityID.calendarDayPrefix))
-            .firstMatch
-        guard rendered.exists else { return nil }
-        return Int(rendered.identifier.dropFirst(AccessibilityID.calendarDayPrefix.count))
+        let rendered = renderedDayCells.firstMatch
+        return rendered.exists ? dayOffset(of: rendered) : nil
     }
 
     /// Selects the day `offset` days from today, paging the strip into view first.
