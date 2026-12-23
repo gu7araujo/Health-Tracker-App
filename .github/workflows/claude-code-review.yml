@@ -29,7 +29,8 @@ jobs:
     # tool call of the main session. The longest review job took 5.4 minutes (#333).
     timeout-minutes: 20
     # Two pushes in quick succession would each start a full review before either has commented
-    # (#337): a new push cancels the review of the commit it replaces.
+    # (#337): a reviewed push cancels the running review of the commit it replaces. Job-level, so a
+    # run whose if: skips the job (a bot's push, a draft) cancels nothing.
     concurrency:
       group: claude-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true

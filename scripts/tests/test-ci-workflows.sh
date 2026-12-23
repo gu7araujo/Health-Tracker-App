@@ -509,14 +509,16 @@ for spec in claude.yml:claude claude-code-review.yml:claude-review; do
 done
 
 # Two pushes in quick succession would each start a full review before either comments, spending
-# the token twice (#337): the review job's concurrency group, keyed on the PR, cancels the review of
-# the commit a push replaces. A file without the job already failed above.
+# the token twice (#337): the review job's concurrency group, keyed on the PR alone (a commit in the
+# key gives each push its own group), cancels the review of the commit a push replaces. Job-level,
+# so a run whose if: skips the job (a bot's push, a draft) cancels nothing. A file without the job
+# already failed above.
 ruby -ryaml -e '
   job = ["jobs", "claude-review"].reduce(YAML.safe_load(File.read(ARGV[0]), aliases: true)) { |node, k| node[k] if node.is_a?(Hash) }
   group = job["concurrency"]["group"] if job.is_a?(Hash) && job["concurrency"].is_a?(Hash)
-  exit(!job.is_a?(Hash) || group.to_s.match?(/\$\{\{ *github\.event\.pull_request\.number *\}\}/) && job["concurrency"]["cancel-in-progress"] == true)
+  exit(!job.is_a?(Hash) || group.to_s.match?(/\Aclaude-review-\$\{\{ *github\.event\.pull_request\.number *\}\}\z/) && job["concurrency"]["cancel-in-progress"] == true)
 ' "$WORKFLOWS/claude-code-review.yml" ||
-  fail "claude-code-review.yml: the claude-review job needs a concurrency group keyed on \${{ github.event.pull_request.number }} with cancel-in-progress: true"
+  fail "claude-code-review.yml: the claude-review job needs the concurrency group claude-review-\${{ github.event.pull_request.number }} with cancel-in-progress: true"
 
 # The real workflows pass every check, which a check gone blind would too: the fixtures prove each
 # check still catches what it is for, and pass/ that together they accept a clean set. Only on the
@@ -769,9 +771,11 @@ if [ $# -eq 0 ]; then
   must "FAIL: claude-code-review.yml: claude_args needs --max-turns N right before --allowedTools"
   fixture review-settings 1
   must "FAIL: claude-code-review.yml: claude_args needs --setting-sources user"
-  fixture review-concurrency 1
-  must "FAIL: claude-code-review.yml: the claude-review job needs a concurrency group keyed on"
-  no_crash
+  for dir in review-concurrency review-concurrency-keep review-concurrency-sha review-concurrency-string; do
+    fixture "$dir" 1
+    must "FAIL: claude-code-review.yml: the claude-review job needs the concurrency group claude-review-"
+    no_crash
+  done
   fixture review-settings-list 2
   must "FAIL: claude-code-review.yml: claude_args needs --setting-sources user"
   must "FAIL: claude-code-review.yml: claude_args needs an --allowedTools list"
