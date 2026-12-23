@@ -1,6 +1,7 @@
 # Must fail: the @claude job's second action step has no --max-turns, so its run has no turn cap.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

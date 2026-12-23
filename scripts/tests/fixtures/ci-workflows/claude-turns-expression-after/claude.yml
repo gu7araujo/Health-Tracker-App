@@ -1,6 +1,7 @@
 # Must fail: GitHub expands the expression before the action parses it, and an issue title can add a later --max-turns.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

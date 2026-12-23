@@ -1,6 +1,7 @@
 # Must fail: a later --max-turns overrides the first.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

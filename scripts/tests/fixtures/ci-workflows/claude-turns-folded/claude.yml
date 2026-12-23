@@ -1,6 +1,7 @@
 # Must fail: folding turns the backslash into an escaped space glued onto --max-turns, so the cap never arrives.
 jobs:
   claude:
+    timeout-minutes: 30
     if: |
       github.actor == 'gu7araujo' && (
         contains(github.event.comment.body, '@claude')

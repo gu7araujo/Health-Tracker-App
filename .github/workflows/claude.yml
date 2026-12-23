@@ -21,6 +21,9 @@ jobs:
         (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
       )
     runs-on: ubuntu-latest
+    # A turn cap doesn't stop a hung tool call. The longest @claude job took 1.5 minutes, the 31-turn
+    # run below; 30 leaves room for a larger task (#333).
+    timeout-minutes: 30
     permissions:
       contents: read
       pull-requests: read
