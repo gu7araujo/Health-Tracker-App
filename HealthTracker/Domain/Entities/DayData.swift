@@ -108,6 +108,15 @@ struct DayData: Codable, Equatable, Identifiable {
 
     // MARK: - Status Computation
 
+    // The rating's thresholds, read only through the signals below, so `status` and its explanation agree.
+
+    /// Below this many liters, water is a poor signal.
+    private static let minimumWater = 1.0
+    /// From this many liters, water is optimal.
+    private static let optimalWater = 1.8
+    /// From this many minutes of workouts in total, workouts are optimal.
+    private static let optimalWorkoutMinutes = 30
+
     /// Computes the health status for this day based on meals, water, workouts, and mood.
     var status: DayStatus {
         let categoriesCount = filledCategoriesCount
@@ -119,15 +128,12 @@ struct DayData: Codable, Equatable, Identifiable {
         guard categoriesCount >= 2 else { return .incomplete }
 
         // 2-4 categories have data: evaluate status
-        // Missing water counts as none, which is a poor signal
-        let water = water ?? 0
-
         // Poor is checked first — any poor signal always wins
-        if meetsPoorCriteria(water: water) { return .poor }
+        if meetsPoorCriteria { return .poor }
 
-        if meetsOptimalCriteria(water: water) { return .optimal }
+        if meetsOptimalCriteria { return .optimal }
 
-        if meetsModerateCriteria(water: water) { return .moderate }
+        if meetsModerateCriteria { return .moderate }
 
         // Fallback: has data but doesn't meet any specific criteria
         return .poor
@@ -166,23 +172,19 @@ struct DayData: Codable, Equatable, Identifiable {
     // MARK: - Status Reasons
 
     private var mealReason: String? {
-        let mediumMealCount = meals.count(where: { $0.quantity == .medium })
-        if mediumMealCount >= 3 || meals.contains(where: { $0.quantity == .large }) {
-            return NSLocalizedString("day_status_reason.meals_multiple_medium", comment: "")
-        }
-        return mediumMealCount == 2 ? NSLocalizedString("day_status_reason.meals_two_medium", comment: "") : nil
+        if hasPoorMeals { return NSLocalizedString("day_status_reason.meals_multiple_medium", comment: "") }
+        return hasModerateMeals ? NSLocalizedString("day_status_reason.meals_two_medium", comment: "") : nil
     }
 
     private var waterReason: String? {
-        let waterAmount = water ?? 0
-        if waterAmount == 0 { return NSLocalizedString("day_status_reason.water_none", comment: "") }
-        if waterAmount < 1.0 { return NSLocalizedString("day_status_reason.water_low", comment: "") }
-        return waterAmount < 1.8 ? NSLocalizedString("day_status_reason.water_moderate", comment: "") : nil
+        if waterLiters == 0 { return NSLocalizedString("day_status_reason.water_none", comment: "") }
+        if hasLowWater { return NSLocalizedString("day_status_reason.water_low", comment: "") }
+        return hasModerateWater ? NSLocalizedString("day_status_reason.water_moderate", comment: "") : nil
     }
 
     private var workoutReason: String? {
         if totalWorkoutDuration == 0 { return NSLocalizedString("day_status_reason.workout_none", comment: "") }
-        guard totalWorkoutDuration < 30 else { return nil }
+        guard !hasOptimalWorkouts else { return nil }
         return NSLocalizedString("day_status_reason.workout_insufficient", comment: "")
     }
 
@@ -209,24 +211,56 @@ struct DayData: Codable, Equatable, Identifiable {
         workouts.reduce(0) { $0 + $1.duration.minutes }
     }
 
+    /// The number of medium meals (satiety ignored).
+    private var mediumMealCount: Int {
+        meals.count(where: { $0.quantity == .medium })
+    }
+
+    /// 3+ medium meals OR any large meal (satiety ignored).
+    private var hasPoorMeals: Bool {
+        mediumMealCount >= 3 || meals.contains { $0.quantity == .large }
+    }
+
+    /// Exactly 2 medium meals (satiety ignored).
+    private var hasModerateMeals: Bool {
+        mediumMealCount == 2
+    }
+
+    /// The day's water; missing water counts as none, which is a poor signal.
+    private var waterLiters: Double {
+        water ?? 0
+    }
+
+    /// Less than `minimumWater`.
+    private var hasLowWater: Bool {
+        waterLiters < Self.minimumWater
+    }
+
+    /// From `minimumWater` up to, not including, `optimalWater`.
+    private var hasModerateWater: Bool {
+        !hasLowWater && waterLiters < Self.optimalWater
+    }
+
+    /// At least `optimalWorkoutMinutes` of workouts in total.
+    private var hasOptimalWorkouts: Bool {
+        totalWorkoutDuration >= Self.optimalWorkoutMinutes
+    }
+
     /// Checks if all optimal (green) criteria are met.
     /// Requirements:
     /// - Meals: Only verySmall/small OR at most 1 medium meal (satiety ignored)
-    /// - Water: >= 1.8L
-    /// - Workouts: Total duration >= 30 minutes
+    /// - Water: at least `optimalWater`
+    /// - Workouts: `hasOptimalWorkouts`
     /// - Mood: good
-    private func meetsOptimalCriteria(water: Double) -> Bool {
+    private var meetsOptimalCriteria: Bool {
         guard !meals.isEmpty else { return false }
 
-        // Count medium meals (satiety ignored)
-        let mediumMealCount = meals.count(where: { $0.quantity == .medium })
         let smallMealCount = meals.count(where: { $0.quantity == .small || $0.quantity == .verySmall })
 
         // Allow only small/verySmall meals OR at most 1 medium meal (rest must be small/verySmall)
         let hasOptimalMeals = mediumMealCount <= 1 && (mediumMealCount + smallMealCount) == meals.count
 
-        let hasOptimalWater = water >= 1.8
-        let hasOptimalWorkouts = totalWorkoutDuration >= 30
+        let hasOptimalWater = !hasLowWater && !hasModerateWater
         let hasGoodMood = mood == .good
 
         return hasOptimalMeals && hasOptimalWater && hasOptimalWorkouts && hasGoodMood
@@ -235,37 +269,25 @@ struct DayData: Codable, Equatable, Identifiable {
     /// Checks if any moderate (yellow) criteria are met.
     /// Requirements (ANY one of):
     /// - Meals: Exactly 2 medium meals (satiety ignored)
-    /// - Water: >= 1.0L AND < 1.8L
-    /// - Workouts: Total duration < 30 min
+    /// - Water: `hasModerateWater`
+    /// - Workouts: less than `optimalWorkoutMinutes` in total
     /// - Mood: neutral
-    private func meetsModerateCriteria(water: Double) -> Bool {
-        let mediumMealCount = meals.count(where: { $0.quantity == .medium })
-        let hasModerateMeals = mediumMealCount == 2
-
-        let hasModerateWater = water >= 1.0 && water < 1.8
-
-        let hasModerateWorkouts = totalWorkoutDuration < 30
-
+    private var meetsModerateCriteria: Bool {
         let hasNeutralMood = mood == .neutral
 
-        return hasModerateMeals || hasModerateWater || hasModerateWorkouts || hasNeutralMood
+        return hasModerateMeals || hasModerateWater || !hasOptimalWorkouts || hasNeutralMood
     }
 
     /// Checks if any poor (red) criteria are met.
     /// Requirements (ANY one of):
     /// - Meals: 3+ medium meals OR any large meal (satiety ignored)
-    /// - Water: < 1.0L (`status` passes missing water as 0)
+    /// - Water: `hasLowWater` (missing water counts as none)
     /// - Mood: sad
     /// Note: Workouts don't affect poor status
-    private func meetsPoorCriteria(water: Double) -> Bool {
-        let mediumMealCount = meals.count(where: { $0.quantity == .medium })
-        let hasLargeMeal = meals.contains { $0.quantity == .large }
-        let poorMeals = mediumMealCount >= 3 || hasLargeMeal
-
-        let lowWater = water < 1.0
+    private var meetsPoorCriteria: Bool {
         let badMood = mood == .sad
 
-        return poorMeals || lowWater || badMood
+        return hasPoorMeals || hasLowWater || badMood
     }
 }
 
