@@ -27,6 +27,23 @@ extension DayDataTests {
         #expect(dayData.statusExplanation == expectLocalized("day_status_explanation.optimal"))
     }
 
+    @Test("One medium meal gives no meal reason")
+    func statusExplanation_oneMediumMeal_omitsMealReason() throws {
+        let dayData = TestDataBuilder.makeDayData(
+            meals: [Meal(description: "A", quantity: .medium, satisfaction: .fifty)],
+            workouts: [Workout(description: "Run", duration: Workout.Duration(minutes: 30))],
+            water: 2.0,
+            mood: .neutral
+        )
+
+        #expect(dayData.status == .moderate)
+        let explanation = try #require(dayData.statusExplanation)
+        #expect(explanation.contains(expectLocalized("day_status_reason.mood_neutral")))
+        for key in ["day_status_reason.meals_two_medium", "day_status_reason.meals_multiple_medium"] {
+            #expect(!explanation.contains(expectLocalized(key)))
+        }
+    }
+
     @Test("Three medium meals surface the multiple-medium reason under the poor header")
     func statusExplanation_poor_threeMediumMeals_includesMultipleMedium() {
         var dayData = DayData(date: TestDataBuilder.fixedDate)
@@ -103,10 +120,14 @@ extension DayDataTests {
     }
 
     @Test(
-        "The water reason switches at the 1.0 L threshold",
-        arguments: [(0.99, "day_status_reason.water_low"), (1.0, "day_status_reason.water_moderate")]
+        "The water reason switches at 1.0 L and stays moderate just below 1.8 L",
+        arguments: [
+            (0.99, "day_status_reason.water_low"),
+            (1.0, "day_status_reason.water_moderate"),
+            (1.79, "day_status_reason.water_moderate")
+        ]
     )
-    func statusExplanation_atLowWaterThreshold_namesWaterReason(water: Double, expectedKey: String) {
+    func statusExplanation_atWaterThresholds_namesWaterReason(water: Double, expectedKey: String) {
         #expect(makeDay(water: water).statusExplanation?.contains(expectLocalized(expectedKey)) == true)
     }
 
@@ -116,6 +137,7 @@ extension DayDataTests {
 
         #expect(dayData.status == .moderate)
         let explanation = try #require(dayData.statusExplanation)
+        #expect(explanation.contains(expectLocalized("day_status_reason.mood_neutral")))
         for key in ["day_status_reason.water_none", "day_status_reason.water_low", "day_status_reason.water_moderate"] {
             #expect(!explanation.contains(expectLocalized(key)))
         }
@@ -126,20 +148,13 @@ extension DayDataTests {
         #expect(makeDay(water: .nan).status == .poor)
     }
 
-    @Test("A 29-minute workout surfaces the workout-insufficient reason")
-    func statusExplanation_belowWorkoutThreshold_namesWorkoutInsufficient() {
-        let dayData = makeDay(workoutMinutes: 29)
-
-        #expect(dayData.status == .moderate)
-        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.workout_insufficient")) == true)
-    }
-
     @Test("A 30-minute workout gives no workout reason")
     func statusExplanation_atWorkoutThreshold_omitsWorkoutReason() throws {
         let dayData = makeDay(workoutMinutes: 30, mood: .neutral)
 
         #expect(dayData.status == .moderate)
         let explanation = try #require(dayData.statusExplanation)
+        #expect(explanation.contains(expectLocalized("day_status_reason.mood_neutral")))
         for key in ["day_status_reason.workout_none", "day_status_reason.workout_insufficient"] {
             #expect(!explanation.contains(expectLocalized(key)))
         }
@@ -156,13 +171,9 @@ extension DayDataTests {
         #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.workout_none")) == true)
     }
 
-    @Test("A short workout surfaces the workout-insufficient reason")
-    func statusExplanation_moderate_shortWorkout_includesWorkoutInsufficient() {
-        var dayData = DayData(date: TestDataBuilder.fixedDate)
-        dayData.addMeal(makeSmallMeal("A"))
-        dayData.addWorkout(Workout(description: "Stretch", duration: Workout.Duration(minutes: 10)))
-        dayData.water = 2.0
-        dayData.mood = .good
+    @Test("A workout under 30 minutes surfaces the workout-insufficient reason", arguments: [10, 29])
+    func statusExplanation_moderate_shortWorkout_includesWorkoutInsufficient(minutes: Int) {
+        let dayData = makeDay(workoutMinutes: minutes)
 
         #expect(dayData.status == .moderate)
         #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.workout_insufficient")) == true)

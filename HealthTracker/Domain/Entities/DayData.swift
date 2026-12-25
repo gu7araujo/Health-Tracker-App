@@ -241,6 +241,11 @@ struct DayData: Codable, Equatable, Identifiable {
         !hasLowWater && waterLiters < Self.optimalWater
     }
 
+    /// At least `optimalWater`.
+    private var hasOptimalWater: Bool {
+        waterLiters >= Self.optimalWater
+    }
+
     /// At least `optimalWorkoutMinutes` of workouts in total.
     private var hasOptimalWorkouts: Bool {
         totalWorkoutDuration >= Self.optimalWorkoutMinutes
@@ -249,7 +254,7 @@ struct DayData: Codable, Equatable, Identifiable {
     /// Checks if all optimal (green) criteria are met.
     /// Requirements:
     /// - Meals: Only verySmall/small OR at most 1 medium meal (satiety ignored)
-    /// - Water: at least `optimalWater`
+    /// - Water: `hasOptimalWater`
     /// - Workouts: `hasOptimalWorkouts`
     /// - Mood: good
     private var meetsOptimalCriteria: Bool {
@@ -260,7 +265,6 @@ struct DayData: Codable, Equatable, Identifiable {
         // Allow only small/verySmall meals OR at most 1 medium meal (rest must be small/verySmall)
         let hasOptimalMeals = mediumMealCount <= 1 && (mediumMealCount + smallMealCount) == meals.count
 
-        let hasOptimalWater = !hasLowWater && !hasModerateWater
         let hasGoodMood = mood == .good
 
         return hasOptimalMeals && hasOptimalWater && hasOptimalWorkouts && hasGoodMood
