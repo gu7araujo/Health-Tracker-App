@@ -17,6 +17,10 @@ final class CalendarUITests: HealthTrackerUITestCase {
             assertExists(app.buttons[AccessibilityID.addRecordButton])
             assertExists(element(AccessibilityID.mealsEmptyState))
             assertExists(element(AccessibilityID.workoutsEmptyState))
+            // Only last week and this one: earlier weeks load as the user pages back, not at launch (#104)
+            let weekday = Calendar(identifier: .gregorian).component(.weekday, from: Date())
+            let daysSinceMonday = (weekday + 5) % 7 // weekday counts from 1 on Sunday
+            assertNotExists(calendarDayCell(offset: -daysSinceMonday - 8))
         }
 
         XCTContext.runActivity(named: "Add today's meal") { _ in
@@ -69,6 +73,7 @@ final class CalendarUITests: HealthTrackerUITestCase {
         for _ in 0 ..< 3 {
             strip.swipeRight()
         }
+        assertOnVisiblePage(calendarDayCell(offset: -28))
         assertNotExists(calendarDayCell(offset: -1))
 
         selectDay(offset: -1)

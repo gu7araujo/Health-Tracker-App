@@ -10,12 +10,10 @@ import SwiftUI
 /// A horizontally scrollable calendar strip showing days of the week.
 struct CalendarStrip: View {
     @Binding var selectedDate: Date
+    let today: Date
     let days: [DayData]
 
     @State private var dates: [Date]
-    @State private var isLoadingPast = false
-    @State private var needsMorePastDates = false
-    // periphery:ignore - used only via $binding (iOS 27 @State macro)
     /// The first day of the week on screen. Starts on the current week, so the strip's first layout
     /// already shows it, and SwiftUI keeps that week in place when earlier weeks are prepended.
     @State private var visibleWeekStart: Date?
@@ -34,13 +32,20 @@ struct CalendarStrip: View {
         Self.brazilianCalendar
     }
 
-    init(selectedDate: Binding<Date>, days: [DayData]) {
+    /// The strip builds its weeks once, from the `today` it is created with: give it the identity
+    /// `startOfWeek(containing: today)`, so a new week creates a new strip.
+    init(selectedDate: Binding<Date>, today: Date, days: [DayData]) {
         _selectedDate = selectedDate
+        self.today = today
         self.days = days
         let calendar = Self.brazilianCalendar
-        let startOfCurrentWeek = calendar.dateInterval(of: .weekOfYear, for: Date())?.start
+        let startOfCurrentWeek = Self.startOfWeek(containing: today)
         _dates = State(initialValue: startOfCurrentWeek.map { Self.initialDates(from: $0, calendar: calendar) } ?? [])
         _visibleWeekStart = State(initialValue: startOfCurrentWeek)
+    }
+
+    static func startOfWeek(containing date: Date) -> Date? {
+        brazilianCalendar.dateInterval(of: .weekOfYear, for: date)?.start
     }
 
     var body: some View {
@@ -64,9 +69,6 @@ struct CalendarStrip: View {
                         .accessibilityIdentifier(AccessibilityID.calendarDay(offset: dayOffset(for: date)))
                         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
                         .frame(width: outerGeometry.size.width / 7)
-                        .onAppear {
-                            checkAndLoadPast(for: date)
-                        }
                     }
                 }
                 .scrollTargetLayout()
@@ -74,6 +76,7 @@ struct CalendarStrip: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $visibleWeekStart, anchor: .leading)
+            .modifier(VisibleWeekObserver(visibleWeekStart: $visibleWeekStart, onChange: loadPastWeekIfNeeded))
             .accessibilityIdentifier(AccessibilityID.calendarStrip)
         }.frame(height: stripHeight)
     }
@@ -83,7 +86,7 @@ struct CalendarStrip: View {
     private func isFutureDate(_ date: Date) -> Bool {
         let calendar = brazilianCalendar
         let normalizedDate = calendar.startOfDay(for: date)
-        let normalizedToday = calendar.startOfDay(for: Date())
+        let normalizedToday = calendar.startOfDay(for: today)
         return normalizedDate > normalizedToday
     }
 
@@ -111,7 +114,7 @@ struct CalendarStrip: View {
         let calendar = brazilianCalendar
         return calendar.dateComponents(
             [.day],
-            from: calendar.startOfDay(for: Date()),
+            from: calendar.startOfDay(for: today),
             to: calendar.startOfDay(for: date)
         ).day ?? 0
     }
@@ -139,47 +142,28 @@ struct CalendarStrip: View {
         return tempDates
     }
 
-    private func checkAndLoadPast(for date: Date) {
-        // Find the index of the appearing date in the array
-        guard let index = dates.firstIndex(where: { brazilianCalendar.isDate($0, inSameDayAs: date) }) else {
+    /// Prepends one week as soon as the strip scrolls into the first loaded one, so there is always a week to
+    /// page back to. SwiftUI then reports the new first week for one update, which can load one more, before it
+    /// returns to the week on screen, which ends the loading.
+    private func loadPastWeekIfNeeded() {
+        guard let firstDate = dates.first, let visibleWeekStart, dates.prefix(7).contains(visibleWeekStart) else {
             return
         }
-
-        // Load more when user sees one of the first 3 dates in the list
-        guard index < 3 else { return }
-
-        if isLoadingPast {
-            // Mark that we need more dates after current load finishes
-            needsMorePastDates = true
-        } else {
-            loadPastWeeks()
-        }
-    }
-
-    private func loadPastWeeks() {
-        guard let firstDate = dates.first else { return }
-        isLoadingPast = true
-        needsMorePastDates = false
-
         let calendar = brazilianCalendar
-        var newDates: [Date] = []
+        dates = (-7 ..< 0).compactMap { calendar.date(byAdding: .day, value: $0, to: firstDate) } + dates
+    }
+}
 
-        // Load 1 week (7 days) before the current first date
-        for dayOffset in (1 ... 7).reversed() {
-            if let date = calendar.date(byAdding: .day, value: -dayOffset, to: firstDate) {
-                newDates.append(date)
-            }
-        }
+// MARK: - Visible Week Observer
 
-        dates = newDates + dates
+/// Watches the visible week in its own body: it changes on every day scrolled, and `onChange` in the strip's
+/// body would build all the days again each time.
+private struct VisibleWeekObserver: ViewModifier {
+    @Binding var visibleWeekStart: Date?
+    let onChange: () -> Void
 
-        // Small delay before allowing next load, then check if more needed
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            isLoadingPast = false
-            if needsMorePastDates {
-                loadPastWeeks()
-            }
-        }
+    func body(content: Content) -> some View {
+        content.onChange(of: visibleWeekStart) { onChange() }
     }
 }
 
@@ -270,5 +254,5 @@ nonisolated struct RightSemicircle: Shape {
 }
 
 #Preview {
-    CalendarStrip(selectedDate: .constant(Date()), days: [])
+    CalendarStrip(selectedDate: .constant(Date()), today: Date(), days: [])
 }
