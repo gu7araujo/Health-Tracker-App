@@ -353,3 +353,26 @@ extension MainViewModelMealWorkoutTests {
         #expect(saved == viewModel.currentDayData)
     }
 }
+
+extension MainViewModelMealWorkoutTests {
+    /// The save replaces the whole data file, so it must carry every stored day, not only the changed one.
+    @Test func addMeal_savesTheOtherStoredDaysUnchanged() throws {
+        let (viewModel, mockRepository) = createViewModel()
+        let dayBefore = try #require(
+            TestDataBuilder.makeRecordedModerateDay(date: TestDataBuilder.fixedDate.addingTimeInterval(-86400))
+        )
+        let selectedDay = try #require(TestDataBuilder.makeRecordedPoorDay(date: TestDataBuilder.fixedDate))
+        let dayAfter = try #require(TestDataBuilder.makeRecordedOptimalDay(date: TestDataBuilder.fixedDatePlusOne))
+        mockRepository.loadAllDaysResult = [dayBefore, selectedDay, dayAfter]
+        viewModel.selectedDate = TestDataBuilder.fixedDate
+        viewModel.loadData()
+
+        viewModel.addMeal(Meal(description: "Dinner", quantity: .small, satisfaction: .fifty))
+
+        let saved = try #require(mockRepository.saveCalledWithDays)
+        #expect(saved.count == 3)
+        #expect(saved.first { $0.id == dayBefore.id } == dayBefore)
+        #expect(saved.first { $0.id == dayAfter.id } == dayAfter)
+        #expect(saved.first { $0.id == selectedDay.id }?.dayData == viewModel.currentDayData)
+    }
+}
