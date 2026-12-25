@@ -121,6 +121,11 @@ extension DayDataTests {
         }
     }
 
+    @Test("Water that isn't a number is not optimal, so an otherwise optimal day falls back to poor")
+    func status_isPoorFallback_whenWaterIsNotANumber() {
+        #expect(makeDay(water: .nan).status == .poor)
+    }
+
     @Test("A 29-minute workout surfaces the workout-insufficient reason")
     func statusExplanation_belowWorkoutThreshold_namesWorkoutInsufficient() {
         let dayData = makeDay(workoutMinutes: 29)
