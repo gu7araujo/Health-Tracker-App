@@ -121,6 +121,25 @@ extension DayDataTests {
         }
     }
 
+    @Test("A 29-minute workout surfaces the workout-insufficient reason")
+    func statusExplanation_belowWorkoutThreshold_namesWorkoutInsufficient() {
+        let dayData = makeDay(workoutMinutes: 29)
+
+        #expect(dayData.status == .moderate)
+        #expect(dayData.statusExplanation?.contains(expectLocalized("day_status_reason.workout_insufficient")) == true)
+    }
+
+    @Test("A 30-minute workout gives no workout reason")
+    func statusExplanation_atWorkoutThreshold_omitsWorkoutReason() throws {
+        let dayData = makeDay(workoutMinutes: 30, mood: .neutral)
+
+        #expect(dayData.status == .moderate)
+        let explanation = try #require(dayData.statusExplanation)
+        for key in ["day_status_reason.workout_none", "day_status_reason.workout_insufficient"] {
+            #expect(!explanation.contains(expectLocalized(key)))
+        }
+    }
+
     @Test("No workouts surface the workout-none reason")
     func statusExplanation_moderate_noWorkout_includesWorkoutNone() {
         var dayData = DayData(date: TestDataBuilder.fixedDate)
