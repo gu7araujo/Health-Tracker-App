@@ -33,7 +33,7 @@ final nonisolated class MockUserNotificationCenter: UserNotificationCentering {
         // MARK: - Call Tracking
 
         var requestAuthorizationOptions: UNAuthorizationOptions?
-        var addedRequests: [UNNotificationRequest] = []
+        var addedRequests: [AddedRequest] = []
         var removeAllPendingCalled = false
         var removedPendingIdentifiers: [[String]] = []
         var removedDeliveredIdentifiers: [[String]] = []
@@ -41,6 +41,24 @@ final nonisolated class MockUserNotificationCenter: UserNotificationCentering {
         fileprivate(set) var callOrder: [String] = []
         /// True when a stalled removal was never released: its caller waited out the stall.
         fileprivate(set) var removalStallTimedOut = false
+    }
+
+    /// What a test checks of an added `UNNotificationRequest`, which isn't `Sendable` and so can't sit in `State`.
+    struct AddedRequest {
+        let identifier: String
+        let title: String
+        let body: String
+        /// `nil` when the request's trigger is not a `UNCalendarNotificationTrigger`.
+        let calendarTrigger: (dateComponents: DateComponents, repeats: Bool)?
+
+        init(_ request: UNNotificationRequest) {
+            identifier = request.identifier
+            title = request.content.title
+            body = request.content.body
+            calendarTrigger = (request.trigger as? UNCalendarNotificationTrigger).map {
+                ($0.dateComponents, $0.repeats)
+            }
+        }
     }
 
     private let state = Mutex(State())
@@ -74,6 +92,7 @@ final nonisolated class MockUserNotificationCenter: UserNotificationCentering {
     }
 
     func add(_ request: UNNotificationRequest) async throws {
+        let request = AddedRequest(request)
         try state.withLock {
             if let error = $0.addError {
                 throw error
