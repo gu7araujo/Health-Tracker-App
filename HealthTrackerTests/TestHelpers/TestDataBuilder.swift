@@ -13,10 +13,12 @@ import Foundation
 enum TestDataBuilder {
     // MARK: - Fixed Dates
 
-    /// Fixed date for deterministic testing: Feb 19, 2024 12:00 PM UTC
+    /// Midnight UTC on 2024-02-20. The local calendar day depends on the time zone:
+    /// in UTC-1 and further west (America/Sao_Paulo, for one) it is 2024-02-19.
     static let fixedDate = Date(timeIntervalSince1970: 1_708_387_200)
 
-    /// Fixed date for testing date comparisons: Feb 20, 2024 12:00 PM UTC
+    /// Midnight UTC on 2024-02-21, one day after `fixedDate`. The local calendar day depends on the
+    /// time zone: in UTC-1 and further west it is 2024-02-20.
     static let fixedDatePlusOne = Date(timeIntervalSince1970: 1_708_473_600)
 
     /// Noon UTC on 2024-02-20: the calendar day is 2024-02-20 in every time zone from UTC-11 to UTC+11,
