@@ -13,14 +13,9 @@ import Testing
 struct MealTests {
     // MARK: - Quantity Enum Tests
 
-    @Test func quantity_allCases_areAccessible() {
-        let cases = Meal.Quantity.allCases
-
-        #expect(cases.count == 4)
-        #expect(cases.contains(.verySmall))
-        #expect(cases.contains(.small))
-        #expect(cases.contains(.medium))
-        #expect(cases.contains(.large))
+    /// The size picker lists `allCases` in this order.
+    @Test func quantity_allCases_areOrdered() {
+        #expect(Meal.Quantity.allCases == [.verySmall, .small, .medium, .large])
     }
 
     @Test(arguments: [
@@ -29,10 +24,8 @@ struct MealTests {
         (.medium, "meal_quantity_medium"),
         (.large, "meal_quantity_large")
     ])
-    func quantity_localizedNames(quantity: Meal.Quantity, localizationKey: String) throws {
-        let expected = NSLocalizedString(localizationKey, comment: "")
-        try #require(expected != localizationKey, "missing localization for \(localizationKey)")
-        #expect(quantity.localizedName == expected)
+    func quantity_localizedNames(quantity: Meal.Quantity, localizationKey: String) {
+        #expect(quantity.localizedName == expectLocalized(localizationKey))
     }
 
     @Test(arguments: [
@@ -47,24 +40,19 @@ struct MealTests {
 
     // MARK: - Satisfaction Enum Tests
 
-    @Test func satisfaction_allCases_areAccessible() {
-        let cases = Meal.Satisfaction.allCases
-
-        #expect(cases.count == 4)
-        #expect(cases.contains(.thirty))
-        #expect(cases.contains(.fifty))
-        #expect(cases.contains(.eighty))
-        #expect(cases.contains(.hundred))
+    /// The satisfaction picker lists `allCases` in this order.
+    @Test func satisfaction_allCases_areOrdered() {
+        #expect(Meal.Satisfaction.allCases == [.thirty, .fifty, .eighty, .hundred])
     }
 
     @Test(arguments: [
-        (Meal.Satisfaction.thirty, "30%"),
-        (.fifty, "50%"),
-        (.eighty, "80%"),
-        (.hundred, "100%")
+        (Meal.Satisfaction.thirty, "satisfaction_thirty"),
+        (.fifty, "satisfaction_fifty"),
+        (.eighty, "satisfaction_eighty"),
+        (.hundred, "satisfaction_hundred")
     ])
-    func satisfaction_localizedNames(satisfaction: Meal.Satisfaction, expectedName: String) {
-        #expect(satisfaction.localizedName == expectedName)
+    func satisfaction_localizedNames(satisfaction: Meal.Satisfaction, localizationKey: String) {
+        #expect(satisfaction.localizedName == expectLocalized(localizationKey))
     }
 
     @Test(arguments: [

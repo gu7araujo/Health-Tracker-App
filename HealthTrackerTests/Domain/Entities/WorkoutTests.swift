@@ -46,12 +46,9 @@ struct WorkoutTests {
         (135, "duration_format_hours_minutes", [2, 15]),
         (300, "duration_format_hours", [5])
     ])
-    func duration_localizedName_formatsCorrectly(minutes: Int, key: String, values: [Int]) throws {
+    func duration_localizedName_formatsCorrectly(minutes: Int, key: String, values: [Int]) {
         let duration = Workout.Duration(minutes: minutes)
-        let format = NSLocalizedString(key, comment: "")
-        try #require(format != key, "missing localization for \(key)")
-
-        #expect(duration.localizedName == String(format: format, arguments: values))
+        #expect(duration.localizedName == String(format: expectLocalized(key), arguments: values))
     }
 
     @Test func duration_codable_roundTrip() throws {
@@ -124,11 +121,8 @@ struct WorkoutTests {
         (.medium, "workout_intensity_medium"),
         (.high, "workout_intensity_high")
     ])
-    func intensity_localizedName_usesLocalizationKey(intensity: Workout.Intensity, key: String) throws {
-        let expected = NSLocalizedString(key, comment: "")
-        try #require(expected != key, "missing localization for \(key)")
-
-        #expect(intensity.localizedName == expected)
+    func intensity_localizedName_usesLocalizationKey(intensity: Workout.Intensity, key: String) {
+        #expect(intensity.localizedName == expectLocalized(key))
     }
 
     /// Renumbering a case would silently change every stored workout's intensity; a round trip can't catch that.

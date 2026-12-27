@@ -15,13 +15,9 @@ import Testing
 struct MoodTests {
     // MARK: - Enum Cases Tests
 
-    @Test func allCases_containsAllMoods() {
-        let cases = Mood.allCases
-
-        #expect(cases.count == 3)
-        #expect(cases.contains(.good))
-        #expect(cases.contains(.neutral))
-        #expect(cases.contains(.sad))
+    /// The mood picker lists `allCases` in this order.
+    @Test func allCases_areOrdered() {
+        #expect(Mood.allCases == [.good, .neutral, .sad])
     }
 
     // MARK: - Emoji Mapping Tests
@@ -42,10 +38,8 @@ struct MoodTests {
         (.neutral, "mood_neutral"),
         (.sad, "mood_sad")
     ])
-    func localizedName_mappings(mood: Mood, localizationKey: String) throws {
-        let expected = NSLocalizedString(localizationKey, comment: "")
-        try #require(expected != localizationKey, "missing localization for \(localizationKey)")
-        #expect(mood.localizedName == expected)
+    func localizedName_mappings(mood: Mood, localizationKey: String) {
+        #expect(mood.localizedName == expectLocalized(localizationKey))
     }
 
     // MARK: - Color Mapping Tests
