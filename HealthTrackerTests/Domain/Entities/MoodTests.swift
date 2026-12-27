@@ -15,7 +15,7 @@ import Testing
 struct MoodTests {
     // MARK: - Enum Cases Tests
 
-    /// The mood picker lists `allCases` in this order.
+    /// The mood section shows a button per case of `allCases`, in this order.
     @Test func allCases_areOrdered() {
         #expect(Mood.allCases == [.good, .neutral, .sad])
     }
