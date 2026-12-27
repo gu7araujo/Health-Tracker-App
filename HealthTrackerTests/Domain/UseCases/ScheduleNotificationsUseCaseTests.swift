@@ -80,10 +80,8 @@ struct ScheduleNotificationsUseCaseTests {
 
     /// Each lunch reminder carries the lunch text and each evening reminder the evening text (NOTIF-07, NOTIF-08).
     @Test func execute_pairsEachReminderWithItsOwnBody() async throws {
-        let lunchBody = NSLocalizedString("notification_lunch", comment: "")
-        let eveningBody = NSLocalizedString("notification_evening", comment: "")
-        try #require(lunchBody != "notification_lunch", "missing localization for notification_lunch")
-        try #require(eveningBody != "notification_evening", "missing localization for notification_evening")
+        let lunchBody = expectLocalized("notification_lunch")
+        let eveningBody = expectLocalized("notification_evening")
         try #require(lunchBody != eveningBody)
         let mockService = MockNotificationService()
         mockService.authorizationStatusResult = .authorized
