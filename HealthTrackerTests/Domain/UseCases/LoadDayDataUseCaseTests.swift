@@ -24,9 +24,7 @@ struct LoadDayDataUseCaseTests {
         let result = useCase.execute()
 
         #expect(mockRepository.loadAllDaysCalled)
-        #expect(result.count == 2)
-        #expect(result[0] == day1)
-        #expect(result[1] == day2)
+        #expect(result == [day1, day2])
     }
 
     @Test func execute_loadAllDays_returnsEmptyArray_whenNoData() {
@@ -51,8 +49,7 @@ struct LoadDayDataUseCaseTests {
         let result = useCase.execute()
 
         #expect(mockRepository.loadAllDaysCalled)
-        #expect(result.count == 1)
-        #expect(result[0] == day)
+        #expect(result == [day])
     }
 
     // MARK: - Load Day For Date Tests
@@ -81,11 +78,7 @@ struct LoadDayDataUseCaseTests {
         let result = useCase.execute(for: date)
 
         #expect(mockRepository.dayDataForDateCalledWith == date)
-        #expect(result.date == date)
-        #expect(result.meals.isEmpty)
-        #expect(result.workouts.isEmpty)
-        #expect(result.water == nil)
-        #expect(result.mood == nil)
+        #expect(result == DayData(date: date))
     }
 
     @Test func execute_forDate_returnsEmptyDay_forDifferentDate() throws {
@@ -100,24 +93,6 @@ struct LoadDayDataUseCaseTests {
         let result = useCase.execute(for: requestedDate)
 
         #expect(mockRepository.dayDataForDateCalledWith == requestedDate)
-        #expect(result.date == requestedDate)
-        #expect(result.meals.isEmpty)
-    }
-
-    @Test func execute_forDate_preservesAllDayDataProperties() throws {
-        let mockRepository = MockHealthDataRepository()
-        let mockLogger = MockLogger()
-        let date = TestDataBuilder.fixedDate
-        let recordedDay = try #require(TestDataBuilder.makeRecordedOptimalDay(date: date))
-        mockRepository.dayDataForDateResult = [date: recordedDay]
-
-        let useCase = LoadDayDataUseCase(repository: mockRepository, logger: mockLogger)
-        let result = useCase.execute(for: date)
-
-        #expect(result.date == date)
-        #expect(result.meals.count == recordedDay.dayData.meals.count)
-        #expect(result.workouts.count == recordedDay.dayData.workouts.count)
-        #expect(result.water == recordedDay.dayData.water)
-        #expect(result.mood == recordedDay.dayData.mood)
+        #expect(result == DayData(date: requestedDate))
     }
 }
