@@ -64,7 +64,7 @@ struct MainViewModelLoadTests {
 
         #expect(viewModel.selectedDate == TestDataBuilder.fixedDate)
         #expect(viewModel.currentDayData?.water == 0.25)
-        #expect(viewModel.days.count == 1)
+        #expect(viewModel.days == [written.dayData])
     }
 
     /// Regression for #102: the app stayed alive past Sunday midnight and still showed last week.
