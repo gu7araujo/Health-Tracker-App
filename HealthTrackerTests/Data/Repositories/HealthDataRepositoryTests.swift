@@ -23,9 +23,7 @@ struct HealthDataRepositoryTests {
         let result = repository.loadAllDays()
 
         #expect(mockDataSource.loadCalled)
-        #expect(result.count == 2)
-        #expect(result[0] == day1)
-        #expect(result[1] == day2)
+        #expect(result == [day1, day2])
     }
 
     @Test func loadAllDays_returnsEmptyArray_whenNoData() {
@@ -50,10 +48,7 @@ struct HealthDataRepositoryTests {
         let repository = HealthDataRepository(dataSource: mockDataSource)
         _ = repository.save(days: days)
 
-        #expect(mockDataSource.saveCalledWith != nil)
-        #expect(mockDataSource.saveCalledWith?.count == 2)
-        #expect(mockDataSource.saveCalledWith?[0] == day1)
-        #expect(mockDataSource.saveCalledWith?[1] == day2)
+        #expect(mockDataSource.saveCalledWith == days)
     }
 
     @Test(arguments: [true, false])
@@ -114,7 +109,7 @@ struct HealthDataRepositoryTests {
         let result = repository.dayData(for: queryDate)
 
         // Should find the day because they're on the same calendar day
-        #expect(result != nil)
+        #expect(result == recorded)
     }
 
     @Test("Returns nil when querying different calendar day")

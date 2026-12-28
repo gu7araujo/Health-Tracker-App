@@ -39,9 +39,7 @@ struct MainViewModelLoadTests {
         mockRepository.loadAllDaysResult = [day1, day2]
         viewModel.selectedDate = day1.dayData.date
         viewModel.loadData()
-        #expect(viewModel.days.count == 2)
-        #expect(Calendar.current.isDate(viewModel.days[0].date, inSameDayAs: day1.dayData.date))
-        #expect(Calendar.current.isDate(viewModel.days[1].date, inSameDayAs: day2.dayData.date))
+        #expect(viewModel.days == [day1.dayData, day2.dayData])
     }
 
     @Test func loadData_createsEmptyDayForSelectedDate() {
@@ -49,8 +47,7 @@ struct MainViewModelLoadTests {
         mockRepository.loadAllDaysResult = []
         viewModel.selectedDate = TestDataBuilder.fixedDate
         viewModel.loadData()
-        #expect(viewModel.days.count == 1)
-        #expect(viewModel.days[0].meals.isEmpty)
+        #expect(viewModel.days == [DayData(date: TestDataBuilder.fixedDate)])
     }
 
     /// Regression: an App Intent writes the store while the app holds a stale in-memory copy.
