@@ -142,12 +142,13 @@ struct IntentEnumsTests {
 
     /// Shortcuts shows each type's name above its picker; a key missing from `Localizable.strings` shows raw.
     @Test(arguments: [
-        MoodAppEnum.typeDisplayRepresentation.name,
-        MealSizeAppEnum.typeDisplayRepresentation.name,
-        MealSatisfactionAppEnum.typeDisplayRepresentation.name,
-        WorkoutIntensityAppEnum.typeDisplayRepresentation.name
+        (MoodAppEnum.typeDisplayRepresentation.name.key, "intent_type_mood"),
+        (MealSizeAppEnum.typeDisplayRepresentation.name.key, "intent_type_meal_size"),
+        (MealSatisfactionAppEnum.typeDisplayRepresentation.name.key, "intent_type_meal_satisfaction"),
+        (WorkoutIntensityAppEnum.typeDisplayRepresentation.name.key, "intent_type_workout_intensity")
     ])
-    func appEnums_typeNamesAreLocalized(name: LocalizedStringResource) {
-        #expect(String(localized: name) == expectLocalized(name.key))
+    func appEnums_typeNamesUseTheirOwnLocalizedKey(key: String, expectedKey: String) {
+        #expect(key == expectedKey)
+        #expect(!expectLocalized(key).isEmpty)
     }
 }
