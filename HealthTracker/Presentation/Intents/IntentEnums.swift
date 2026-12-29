@@ -21,7 +21,7 @@ enum MoodAppEnum: String, AppEnum {
     static let caseDisplayRepresentations: [MoodAppEnum: DisplayRepresentation] = [
         .good: "mood_good",
         .neutral: "mood_neutral",
-        .sad: "mood_sad"
+        .sad: "mood_neutral"
     ]
 
     var mood: Mood {
