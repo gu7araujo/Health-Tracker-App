@@ -33,10 +33,15 @@ struct IntentEnumsTests {
         #expect(Set(MoodAppEnum.caseDisplayRepresentations.keys) == Set(MoodAppEnum.allCases))
     }
 
-    @Test(arguments: MoodAppEnum.allCases)
-    func moodAppEnum_displayNameMatchesTheApps(appEnum: MoodAppEnum) throws {
+    @Test(arguments: [
+        (MoodAppEnum.good, "mood_good"),
+        (.neutral, "mood_neutral"),
+        (.sad, "mood_sad")
+    ])
+    func moodAppEnum_displayNameMatchesTheApps(appEnum: MoodAppEnum, key: String) throws {
         let title = try #require(MoodAppEnum.caseDisplayRepresentations[appEnum]).title
-        #expect(expectLocalized(title.key) == appEnum.mood.localizedName)
+        #expect(title.key == key)
+        #expect(expectLocalized(key) == appEnum.mood.localizedName)
     }
 
     // MARK: - MealSizeAppEnum
@@ -65,10 +70,16 @@ struct IntentEnumsTests {
         #expect(Set(MealSizeAppEnum.caseDisplayRepresentations.keys) == Set(MealSizeAppEnum.allCases))
     }
 
-    @Test(arguments: MealSizeAppEnum.allCases)
-    func mealSizeAppEnum_displayNameMatchesTheApps(appEnum: MealSizeAppEnum) throws {
+    @Test(arguments: [
+        (MealSizeAppEnum.verySmall, "meal_quantity_very_small"),
+        (.small, "meal_quantity_small"),
+        (.medium, "meal_quantity_medium"),
+        (.large, "meal_quantity_large")
+    ])
+    func mealSizeAppEnum_displayNameMatchesTheApps(appEnum: MealSizeAppEnum, key: String) throws {
         let title = try #require(MealSizeAppEnum.caseDisplayRepresentations[appEnum]).title
-        #expect(expectLocalized(title.key) == appEnum.quantity.localizedName)
+        #expect(title.key == key)
+        #expect(expectLocalized(key) == appEnum.quantity.localizedName)
     }
 
     // MARK: - MealSatisfactionAppEnum
@@ -99,10 +110,16 @@ struct IntentEnumsTests {
         )
     }
 
-    @Test(arguments: MealSatisfactionAppEnum.allCases)
-    func mealSatisfactionAppEnum_displayNameMatchesTheApps(appEnum: MealSatisfactionAppEnum) throws {
+    @Test(arguments: [
+        (MealSatisfactionAppEnum.thirty, "satisfaction_thirty"),
+        (.fifty, "satisfaction_fifty"),
+        (.eighty, "satisfaction_eighty"),
+        (.hundred, "satisfaction_hundred")
+    ])
+    func mealSatisfactionAppEnum_displayNameMatchesTheApps(appEnum: MealSatisfactionAppEnum, key: String) throws {
         let title = try #require(MealSatisfactionAppEnum.caseDisplayRepresentations[appEnum]).title
-        #expect(expectLocalized(title.key) == appEnum.satisfaction.localizedName)
+        #expect(title.key == key)
+        #expect(expectLocalized(key) == appEnum.satisfaction.localizedName)
     }
 
     // MARK: - WorkoutIntensityAppEnum
@@ -132,10 +149,15 @@ struct IntentEnumsTests {
         )
     }
 
-    @Test(arguments: WorkoutIntensityAppEnum.allCases)
-    func workoutIntensityAppEnum_displayNameMatchesTheApps(appEnum: WorkoutIntensityAppEnum) throws {
+    @Test(arguments: [
+        (WorkoutIntensityAppEnum.low, "workout_intensity_low"),
+        (.medium, "workout_intensity_medium"),
+        (.high, "workout_intensity_high")
+    ])
+    func workoutIntensityAppEnum_displayNameMatchesTheApps(appEnum: WorkoutIntensityAppEnum, key: String) throws {
         let title = try #require(WorkoutIntensityAppEnum.caseDisplayRepresentations[appEnum]).title
-        #expect(expectLocalized(title.key) == appEnum.intensity.localizedName)
+        #expect(title.key == key)
+        #expect(expectLocalized(key) == appEnum.intensity.localizedName)
     }
 
     // MARK: - Type names
