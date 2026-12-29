@@ -8,7 +8,8 @@ import Foundation
 import Testing
 
 /// Raw values are persisted by saved Shortcuts, so each one is pinned to a literal here.
-/// A missing `caseDisplayRepresentations` entry is a runtime `fatalError` in App Intents, so coverage is checked too.
+/// A missing `caseDisplayRepresentations` entry is a runtime `fatalError` in App Intents, so coverage is checked too,
+/// and each case's name in Shortcuts must read as the app's own word for it.
 @MainActor
 struct IntentEnumsTests {
     // MARK: - MoodAppEnum
@@ -30,6 +31,12 @@ struct IntentEnumsTests {
 
     @Test func moodAppEnum_everyCaseHasDisplayRepresentation() {
         #expect(Set(MoodAppEnum.caseDisplayRepresentations.keys) == Set(MoodAppEnum.allCases))
+    }
+
+    @Test(arguments: MoodAppEnum.allCases)
+    func moodAppEnum_displayNameMatchesTheApps(appEnum: MoodAppEnum) throws {
+        let title = try #require(MoodAppEnum.caseDisplayRepresentations[appEnum]).title
+        #expect(expectLocalized(title.key) == appEnum.mood.localizedName)
     }
 
     // MARK: - MealSizeAppEnum
@@ -56,6 +63,12 @@ struct IntentEnumsTests {
 
     @Test func mealSizeAppEnum_everyCaseHasDisplayRepresentation() {
         #expect(Set(MealSizeAppEnum.caseDisplayRepresentations.keys) == Set(MealSizeAppEnum.allCases))
+    }
+
+    @Test(arguments: MealSizeAppEnum.allCases)
+    func mealSizeAppEnum_displayNameMatchesTheApps(appEnum: MealSizeAppEnum) throws {
+        let title = try #require(MealSizeAppEnum.caseDisplayRepresentations[appEnum]).title
+        #expect(expectLocalized(title.key) == appEnum.quantity.localizedName)
     }
 
     // MARK: - MealSatisfactionAppEnum
@@ -86,6 +99,12 @@ struct IntentEnumsTests {
         )
     }
 
+    @Test(arguments: MealSatisfactionAppEnum.allCases)
+    func mealSatisfactionAppEnum_displayNameMatchesTheApps(appEnum: MealSatisfactionAppEnum) throws {
+        let title = try #require(MealSatisfactionAppEnum.caseDisplayRepresentations[appEnum]).title
+        #expect(expectLocalized(title.key) == appEnum.satisfaction.localizedName)
+    }
+
     // MARK: - WorkoutIntensityAppEnum
 
     @Test(arguments: [
@@ -111,5 +130,24 @@ struct IntentEnumsTests {
         #expect(
             Set(WorkoutIntensityAppEnum.caseDisplayRepresentations.keys) == Set(WorkoutIntensityAppEnum.allCases)
         )
+    }
+
+    @Test(arguments: WorkoutIntensityAppEnum.allCases)
+    func workoutIntensityAppEnum_displayNameMatchesTheApps(appEnum: WorkoutIntensityAppEnum) throws {
+        let title = try #require(WorkoutIntensityAppEnum.caseDisplayRepresentations[appEnum]).title
+        #expect(expectLocalized(title.key) == appEnum.intensity.localizedName)
+    }
+
+    // MARK: - Type names
+
+    /// Shortcuts shows each type's name above its picker; a key missing from `Localizable.strings` shows raw.
+    @Test(arguments: [
+        MoodAppEnum.typeDisplayRepresentation.name,
+        MealSizeAppEnum.typeDisplayRepresentation.name,
+        MealSatisfactionAppEnum.typeDisplayRepresentation.name,
+        WorkoutIntensityAppEnum.typeDisplayRepresentation.name
+    ])
+    func appEnums_typeNamesAreLocalized(name: LocalizedStringResource) {
+        #expect(String(localized: name) == expectLocalized(name.key))
     }
 }
