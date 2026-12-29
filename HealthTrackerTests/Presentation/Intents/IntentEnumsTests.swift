@@ -3,6 +3,7 @@
 //  HealthTrackerTests
 //
 
+import AppIntents
 import Foundation
 @testable import HealthTracker
 import Testing
