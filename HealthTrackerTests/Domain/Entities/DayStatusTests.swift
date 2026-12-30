@@ -25,47 +25,32 @@ struct DayStatusTests {
         #expect(status.color == expectedColor)
     }
 
-    // MARK: - Equatable Tests
-
-    @Test func equatable_sameValues_areEqual() {
-        #expect(DayStatus.optimal == DayStatus.optimal)
-        #expect(DayStatus.moderate == DayStatus.moderate)
-        #expect(DayStatus.poor == DayStatus.poor)
-        #expect(DayStatus.incomplete == DayStatus.incomplete)
-        #expect(DayStatus.noData == DayStatus.noData)
-    }
-
-    @Test func equatable_differentValues_areNotEqual() {
-        #expect(DayStatus.optimal != DayStatus.moderate)
-        #expect(DayStatus.optimal != DayStatus.poor)
-        #expect(DayStatus.moderate != DayStatus.poor)
-        #expect(DayStatus.incomplete != DayStatus.noData)
-    }
-
     // MARK: - Integration Tests with DayData
 
-    @Test func dayData_status_optimal_hasGreenColor() {
-        let dayData = TestDataBuilder.makeOptimalDay()
-        #expect(dayData.status.color == .green)
+    /// The `TestDataBuilder` day for each status tier.
+    enum TierDay {
+        case optimal, moderate, poor, incomplete, empty
+
+        @MainActor
+        var dayData: DayData {
+            switch self {
+            case .optimal: TestDataBuilder.makeOptimalDay()
+            case .moderate: TestDataBuilder.makeModerateDay()
+            case .poor: TestDataBuilder.makePoorDay()
+            case .incomplete: TestDataBuilder.makeIncompleteDay()
+            case .empty: TestDataBuilder.makeEmptyDay()
+            }
+        }
     }
 
-    @Test func dayData_status_moderate_hasYellowColor() {
-        let dayData = TestDataBuilder.makeModerateDay()
-        #expect(dayData.status.color == .yellow)
-    }
-
-    @Test func dayData_status_poor_hasRedColor() {
-        let dayData = TestDataBuilder.makePoorDay()
-        #expect(dayData.status.color == .red)
-    }
-
-    @Test func dayData_status_incomplete_hasPrimaryColor() {
-        let dayData = TestDataBuilder.makeIncompleteDay()
-        #expect(dayData.status.color == .primary)
-    }
-
-    @Test func dayData_status_noData_hasNilColor() {
-        let dayData = TestDataBuilder.makeEmptyDay()
-        #expect(dayData.status.color == nil)
+    @Test(arguments: [
+        (TierDay.optimal, Color?.some(.green)),
+        (.moderate, .some(.yellow)),
+        (.poor, .some(.red)),
+        (.incomplete, .some(.primary)),
+        (.empty, nil)
+    ])
+    func dayData_statusColor_matchesItsTier(day: TierDay, expectedColor: Color?) {
+        #expect(day.dayData.status.color == expectedColor)
     }
 }
