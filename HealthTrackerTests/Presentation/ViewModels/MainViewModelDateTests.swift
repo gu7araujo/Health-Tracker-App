@@ -27,12 +27,12 @@ struct MainViewModelDateTests {
         return (viewModel, mockRepository)
     }
 
-    @Test func selectedDate_change_ensuresDayDataExists() {
+    @Test func selectedDate_change_ensuresDayDataExists() throws {
         let (viewModel, mockRepository) = createViewModel()
         mockRepository.loadAllDaysResult = []
         viewModel.loadData()
         viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
-        #expect(viewModel.days.count == 2)
+        try #require(viewModel.days.count == 2)
         #expect(Calendar.current.isDate(viewModel.days[1].date, inSameDayAs: TestDataBuilder.fixedDatePlusOne))
     }
 
