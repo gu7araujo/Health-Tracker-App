@@ -55,6 +55,37 @@ struct MainViewModelDateTests {
         #expect(viewModel.currentDayData?.date == day1.dayData.date)
     }
 
+    /// Stores an optimal, a moderate and a poor day on consecutive days, then selects one of them.
+    @Test(arguments: [(0, DayStatus.optimal), (1, .moderate), (2, .poor)])
+    func selectedDate_showsTheSelectedDaysStatusAndExplanation(dayOffset: Int, status: DayStatus) throws {
+        let (viewModel, mockRepository) = createViewModel()
+        let date = { (offset: Int) in TestDataBuilder.fixedDate.addingTimeInterval(Double(offset) * 86400) }
+        let days = [
+            TestDataBuilder.makeOptimalDay(date: date(0)),
+            TestDataBuilder.makeModerateDay(date: date(1)),
+            TestDataBuilder.makePoorDay(date: date(2))
+        ]
+        mockRepository.loadAllDaysResult = try days.map { try #require(RecordedDayData($0)) }
+        viewModel.loadData()
+        let explanation = try #require(days[dayOffset].statusExplanation)
+
+        viewModel.selectedDate = date(dayOffset)
+
+        #expect(viewModel.currentDayStatus == status)
+        #expect(viewModel.currentDayExplanation == explanation)
+    }
+
+    @Test func selectedDate_dayWithNothingStored_showsNoDataAndNoExplanation() throws {
+        let (viewModel, mockRepository) = createViewModel()
+        mockRepository.loadAllDaysResult = try [#require(TestDataBuilder.makeRecordedOptimalDay())]
+        viewModel.loadData()
+
+        viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
+
+        #expect(viewModel.currentDayStatus == .noData)
+        #expect(viewModel.currentDayExplanation == nil)
+    }
+
     @Test func dateSwitch_preservesData() throws {
         let (viewModel, mockRepository) = createViewModel()
         let day1 = try #require(TestDataBuilder.makeRecordedOptimalDay(date: TestDataBuilder.fixedDate))
