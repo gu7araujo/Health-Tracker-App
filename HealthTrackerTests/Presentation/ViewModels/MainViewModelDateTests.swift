@@ -21,7 +21,8 @@ struct MainViewModelDateTests {
             cancelNotificationsUseCase: CancelNotificationsUseCase(
                 notificationService: mockNotificationService, logger: mockLogger
             ),
-            logger: mockLogger
+            logger: mockLogger,
+            now: { TestDataBuilder.fixedDate }
         )
         return (viewModel, mockRepository)
     }
@@ -56,23 +57,32 @@ struct MainViewModelDateTests {
     }
 
     /// Stores an optimal, a moderate and a poor day on consecutive days, then selects one of them.
-    @Test(arguments: [(0, DayStatus.optimal), (1, .moderate), (2, .poor)])
-    func selectedDate_showsTheSelectedDaysStatusAndExplanation(dayOffset: Int, status: DayStatus) throws {
+    /// Each tier's explanation opens with its own header, so a wrong day's explanation fails.
+    @Test(arguments: [
+        (0, DayStatus.optimal, "day_status_explanation.optimal"),
+        (1, .moderate, "day_status_explanation.moderate"),
+        (2, .poor, "day_status_explanation.poor")
+    ])
+    func selectedDate_showsTheSelectedDaysStatusAndExplanation(
+        dayOffset: Int, status: DayStatus, headerKey: String
+    ) throws {
         let (viewModel, mockRepository) = createViewModel()
-        let date = { (offset: Int) in TestDataBuilder.fixedDate.addingTimeInterval(Double(offset) * 86400) }
+        let dates = try (0 ..< 3).map {
+            try #require(Calendar.current.date(byAdding: .day, value: $0, to: TestDataBuilder.fixedDate))
+        }
         let days = [
-            TestDataBuilder.makeOptimalDay(date: date(0)),
-            TestDataBuilder.makeModerateDay(date: date(1)),
-            TestDataBuilder.makePoorDay(date: date(2))
+            TestDataBuilder.makeOptimalDay(date: dates[0]),
+            TestDataBuilder.makeModerateDay(date: dates[1]),
+            TestDataBuilder.makePoorDay(date: dates[2])
         ]
         mockRepository.loadAllDaysResult = try days.map { try #require(RecordedDayData($0)) }
         viewModel.loadData()
-        let explanation = try #require(days[dayOffset].statusExplanation)
 
-        viewModel.selectedDate = date(dayOffset)
+        viewModel.selectedDate = dates[dayOffset]
 
         #expect(viewModel.currentDayStatus == status)
-        #expect(viewModel.currentDayExplanation == explanation)
+        let explanation = try #require(viewModel.currentDayExplanation)
+        #expect(explanation.hasPrefix(expectLocalized(headerKey)))
     }
 
     @Test func selectedDate_dayWithNothingStored_showsNoDataAndNoExplanation() throws {
@@ -82,6 +92,7 @@ struct MainViewModelDateTests {
 
         viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
 
+        #expect(viewModel.currentDayData == DayData(date: TestDataBuilder.fixedDatePlusOne))
         #expect(viewModel.currentDayStatus == .noData)
         #expect(viewModel.currentDayExplanation == nil)
     }
