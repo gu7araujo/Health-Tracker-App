@@ -30,10 +30,10 @@ struct MainViewModelDateTests {
     @Test func selectedDate_change_ensuresDayDataExists() {
         let (viewModel, mockRepository) = createViewModel()
         mockRepository.loadAllDaysResult = []
-        viewModel.selectedDate = TestDataBuilder.fixedDate
         viewModel.loadData()
-        #expect(viewModel.days.count == 1)
-        #expect(Calendar.current.isDate(viewModel.days[0].date, inSameDayAs: TestDataBuilder.fixedDate))
+        viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
+        #expect(viewModel.days.count == 2)
+        #expect(Calendar.current.isDate(viewModel.days[1].date, inSameDayAs: TestDataBuilder.fixedDatePlusOne))
     }
 
     @Test func selectedDate_change_doesNotDuplicateExistingDay() throws {
@@ -52,8 +52,8 @@ struct MainViewModelDateTests {
         let day2 = try #require(TestDataBuilder.makeRecordedModerateDay(date: TestDataBuilder.fixedDatePlusOne))
         mockRepository.loadAllDaysResult = [day1, day2]
         viewModel.loadData()
-        viewModel.selectedDate = TestDataBuilder.fixedDate
-        #expect(viewModel.currentDayData?.date == day1.dayData.date)
+        viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
+        #expect(viewModel.currentDayData == day2.dayData)
     }
 
     /// Stores an optimal, a moderate and a poor day on consecutive days, then selects one of them.
@@ -92,7 +92,9 @@ struct MainViewModelDateTests {
 
         viewModel.selectedDate = TestDataBuilder.fixedDatePlusOne
 
-        #expect(viewModel.currentDayData == DayData(date: TestDataBuilder.fixedDatePlusOne))
+        let shown = try #require(viewModel.currentDayData)
+        #expect(Calendar.current.isDate(shown.date, inSameDayAs: TestDataBuilder.fixedDatePlusOne))
+        #expect(RecordedDayData(shown) == nil, "the selected day should be empty")
         #expect(viewModel.currentDayStatus == .noData)
         #expect(viewModel.currentDayExplanation == nil)
     }
