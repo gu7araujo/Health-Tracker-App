@@ -67,11 +67,9 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol {
         var cancelAllNotificationsRanOnMainThread: Bool?
 
         // Tracking properties for cancellation methods
-        var cancelNotificationsCalled = false
         var cancelNotificationsIdentifiers: [[String]] = []
         var cancelNotificationsRanOnMainThread: Bool?
 
-        var removeDeliveredNotificationsCalled = false
         var removeDeliveredNotificationsIdentifiers: [[String]] = []
 
         /// Awaited inside `scheduleNotification`, before the request is recorded.
@@ -140,7 +138,6 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol {
 
     func cancelNotifications(withIdentifiers identifiers: [String]) {
         state.withLock {
-            $0.cancelNotificationsCalled = true
             $0.cancelNotificationsIdentifiers.append(identifiers)
             $0.cancelNotificationsRanOnMainThread = Thread.isMainThread
             $0.pendingIdentifiers.subtract(identifiers)
@@ -149,7 +146,6 @@ final nonisolated class MockNotificationService: NotificationServiceProtocol {
 
     func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
         state.withLock {
-            $0.removeDeliveredNotificationsCalled = true
             $0.removeDeliveredNotificationsIdentifiers.append(identifiers)
         }
     }
