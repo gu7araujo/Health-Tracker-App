@@ -25,7 +25,7 @@ struct CancelNotificationsUseCaseTests {
         ("Pacific/Auckland", "2024-02-21"),
         ("Pacific/Honolulu", "2024-02-20")
     ])
-    func execute_cancelsTheDayOfNowInTheCalendarsTimeZone(timeZone: String, day: String) async throws {
+    func execute_cancelsPendingAndDeliveredRemindersOfNowsDayInCalendar(timeZone: String, day: String) async throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: timeZone))
         let mockService = MockNotificationService()
@@ -38,7 +38,7 @@ struct CancelNotificationsUseCaseTests {
 
         let expectedIdentifiers = ["lunch-reminder-\(day)", "evening-reminder-\(day)"]
 
-        // Pending (NOTIF-11) and delivered (NOTIF-14) reminders are cancelled under that day's identifiers (NOTIF-13)
+        // Pending (NOTIF-11) and delivered reminders are both cancelled, under that day's identifiers (NOTIF-13)
         #expect(mockService.cancelNotificationsIdentifiers == [expectedIdentifiers])
         #expect(mockService.removeDeliveredNotificationsIdentifiers == [expectedIdentifiers])
     }
