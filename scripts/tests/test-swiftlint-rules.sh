@@ -165,14 +165,18 @@ test_ui_tests_sleep_in_comment_passes() {
 test_intent_text_literal_fails() {
   local file=HealthTracker/Presentation/Intents/NewIntent.swift line
   new_tree intent-text-fails
-  # Every spelling that takes a literal as run-time text, with or without IntentDialog(
+  # Each spelling of run-time text with a literal in it. A LocalizedStringResource static's body is left to
+  # its readByForeignHost test, since a keyed and a resolved one read alike here
   for line in 'let dialog = IntentDialog("intent_x")' 'func ask() throws { throw $a.needsValueError("x") }' \
     'func done() -> some IntentResult & ProvidesDialog { .result(dialog: "intent_x") }' \
     'func status(_ t: String) -> some ReturnsValue<String> & ProvidesDialog { .result(value: t, dialog: "\(t)") }' \
     '@Parameter(title: "t", requestDisambiguationDialog: "intent_x") var a: A' \
     'func ask() async throws { _ = try await $a.requestValue("intent_x") }' \
     'let dialog = IntentDialog(full: "intent_x", supporting: "intent_y")' \
-    'static let prompt: IntentDialog = "intent_x"'; do
+    'static let prompt: IntentDialog = "intent_x"' 'static let prompt: IntentDialog? = "intent_x"' \
+    'static let prompt: IntentDialog = .init("intent_x")' 'static var prompt: IntentDialog { "intent_x" }' \
+    'let dialog = IntentDialog(full: Self.itemsPrompt, supporting: "intent_y")' \
+    $'let dialog = IntentDialog(\n    full: "intent_x",\n    supporting: "intent_y"\n)'; do
     write "$file" "$line"
     expect_violation intent_text_resolved_in_app "$file" || return 1
   done
