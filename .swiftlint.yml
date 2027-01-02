@@ -89,7 +89,7 @@ custom_rules:
   intent_text_resolved_in_app:
     name: "Intent Run-Time Text Is Resolved In The App"
     included: "/HealthTracker/Presentation/Intents/.*\\.swift$"
-    regex: "(IntentDialog|needsValueError|[dD]ialog:)\\(?\\s*\""
+    regex: "(IntentDialog(\\s*=|\\(full:)?|needsValueError|requestValue|[dD]ialog:)\\(?\\s*\""
     excluded_match_kinds: [comment, doccomment]
     message: "Presentation/Intents/AGENTS.md rule_5: build dialogs and prompts from a static that uses resolvedInApp, never a string literal"
     severity: error

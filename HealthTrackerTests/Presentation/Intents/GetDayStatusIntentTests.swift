@@ -47,7 +47,8 @@ struct GetDayStatusIntentTests {
     }
 
     @Test func dialog_readsVerbatimInAnyHost() {
-        let text = expectLocalized("intent_day_status_no_data")
+        // A key as the text: a dialog built as a key would come back translated in the other host
+        let text = "intent_day_status_no_data"
 
         #expect(GetDayStatusIntent.dialog(for: text).readByForeignHost == text)
     }
