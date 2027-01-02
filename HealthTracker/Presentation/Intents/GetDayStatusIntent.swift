@@ -16,7 +16,12 @@ struct GetDayStatusIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
         let text = run(with: IntentUseCaseFactory.makeLoadDayDataUseCase(), on: .now)
-        return .result(value: text, dialog: "\(text)")
+        return .result(value: text, dialog: IntentDialog(Self.dialog(for: text)))
+    }
+
+    /// `run`'s text, already in the app's language, so Siri and Shortcuts show it verbatim (see `resolvedInApp`).
+    static func dialog(for text: String) -> LocalizedStringResource {
+        LocalizedStringResource("\(text)").resolvedInApp
     }
 
     /// The day's status explanation, or its own line for days too empty to have one.

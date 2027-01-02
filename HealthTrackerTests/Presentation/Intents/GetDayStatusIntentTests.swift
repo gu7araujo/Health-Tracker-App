@@ -45,4 +45,12 @@ struct GetDayStatusIntentTests {
         #expect(text == expectLocalized("intent_day_status_no_data"))
         #expect(mockRepository.dayDataForDateCalledWith == TestDataBuilder.fixedDate)
     }
+
+    @Test func dialog_readsVerbatimInAnyHost() {
+        // A key as the text: a dialog built as a key would come back translated in the other host
+        let text = "intent_day_status_no_data"
+        #expect(LocalizedStringResource(String.LocalizationValue(text)).readByForeignHost != text)
+
+        #expect(GetDayStatusIntent.dialog(for: text).readByForeignHost == text)
+    }
 }
