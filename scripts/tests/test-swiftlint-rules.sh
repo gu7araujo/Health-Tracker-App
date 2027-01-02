@@ -165,7 +165,11 @@ test_ui_tests_sleep_in_comment_passes() {
 test_intent_text_literal_fails() {
   local file=HealthTracker/Presentation/Intents/NewIntent.swift line
   new_tree intent-text-fails
-  for line in 'let dialog = IntentDialog("intent_x")' 'func ask() throws { throw $a.needsValueError("x") }'; do
+  # A result's dialog: and the disambiguation prompt take a literal too, without IntentDialog(
+  for line in 'let dialog = IntentDialog("intent_x")' 'func ask() throws { throw $a.needsValueError("x") }' \
+    'func done() -> some IntentResult & ProvidesDialog { .result(dialog: "intent_x") }' \
+    'func status(_ t: String) -> some ReturnsValue<String> & ProvidesDialog { .result(value: t, dialog: "\(t)") }' \
+    '@Parameter(title: "t", requestDisambiguationDialog: "intent_x") var a: A'; do
     write "$file" "$line"
     expect_violation intent_text_resolved_in_app "$file" || return 1
   done
@@ -173,7 +177,9 @@ test_intent_text_literal_fails() {
 
 test_intent_text_from_static_passes() {
   new_tree intent-text-passes
-  write HealthTracker/Presentation/Intents/NewIntent.swift 'let dialog = IntentDialog(Self.itemsPrompt)'
+  write HealthTracker/Presentation/Intents/NewIntent.swift 'let dialog = IntentDialog(Self.itemsPrompt)' \
+    'func done() -> some IntentResult & ProvidesDialog { .result(dialog: IntentDialog(Self.dialog(for: "x"))) }' \
+    'static func dialog(for text: String) -> LocalizedStringResource { "\(text)" }'
   expect_clean HealthTracker/Presentation/Intents/NewIntent.swift
 }
 
