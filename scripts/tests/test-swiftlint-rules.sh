@@ -176,7 +176,7 @@ test_intent_text_literal_fails() {
     'static let prompt: IntentDialog = "intent_x"' 'static let prompt: IntentDialog? = "intent_x"' \
     'static let prompt: IntentDialog = .init("intent_x")' 'static var prompt: IntentDialog { "intent_x" }' \
     'let dialog = IntentDialog(full: Self.itemsPrompt, supporting: "intent_y")' \
-    $'let dialog = IntentDialog(\n    full: "intent_x",\n    supporting: "intent_y"\n)'; do
+    $'let dialog = IntentDialog(\n    full: "intent_x",\n    supporting: Self.itemsPrompt\n)'; do
     write "$file" "$line"
     expect_violation intent_text_resolved_in_app "$file" || return 1
   done
